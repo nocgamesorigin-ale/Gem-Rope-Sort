@@ -252,6 +252,7 @@ const STORE_MAX=4;
 // ================== Tải ảnh & âm thanh gốc ==================
 const IMG={};
 const list=['night_bg_full.jpg','gem/hidden.png','pot/0_full.png','ui/undo.png','ui/rope.png','ui/hint.png','ui/badge.png','ui/free.png',
+  'lock/cloud0.png','lock/cloud1.png','lock/cloud2.png','lock/potLink.png','lock/suo.png','lock/y1.png',
   'ui/settings.png','ui/slot_ad.png','ui/tab.png','ui/tab_red.png','ui/skull.png','ui/btn_blue.png','ui/bar_green.png','ui/bar.png','ui/bubble.png','ui/hand.png','ui/plus.png','ui/ad.png',
   'fx/burst.png','fx/shan.png','fx/glow.png','fx/good.png','fx/nice.png','fx/great.png','fx/bravo.png','fx/combo.png','fx/unbelievable.png',
   'ui/t_music0.png','ui/t_music1.png','ui/t_sound0.png','ui/t_sound1.png','ui/t_vib0.png','ui/t_vib1.png'];
@@ -298,7 +299,13 @@ let ropeLeft=1,hintLeft=1,hintShow=null,tipShown=false,storeUsed=false,toast=nul
 let ended=false, uid=1, shakes={}, now=0, lastT=0, shownProg=0, flashes=new Map();
 
 function newGem(v){return {id:uid++,c:v>10?v-10:v,h:v>10};}
-function lineFromData(d){return {id:uid++,pot:d[0],gems:d[1].map(newGem),state:'live',t0:0,filled:0};}
+// Blocker theo enum LineEle gốc: 1=LockWithCount (mây che, mở sau N dây hoàn thành), 2=LockWithID (mở khi rương màu X hoàn thành),
+// 3=LinkWith (hai rương nối nhau: dây xong trước phải chờ dây kia xong rồi cùng khử). Gem ẩn (UnitEle) lật khi lộ ra ở đầu dưới dây.
+function lineFromData(d){
+  const L={id:uid++,pot:d[0],gems:d[1].map(newGem),state:'live',t0:0,filled:0,lock:null,link:null};
+  if(d[2]===1) L.lock={t:'n',n:d[3]}; else if(d[2]===2) L.lock={t:'c',c:d[3]}; else if(d[2]===3) L.linkIdx=d[3];
+  return L;
+}
 function newCol(line,slide){return {line,x:0,tx:0,app:slide?now:-9999,sw:null,fade:0,slide:!!slide};}
 
 function startLevel(n){
@@ -307,6 +314,7 @@ function startLevel(n){
   const d=GS_LEVELS[level-1];
   LV={S:d[0],cap:d[1]};
   const lines=d[2].map(lineFromData);
+  lines.forEach(l=>{ if(l.linkIdx!=null){ l.link=lines[l.linkIdx].id; delete l.linkIdx; } });
   cols=lines.slice(0,LV.S).map(l=>newCol(l,false));
   queue=lines.slice(LV.S);
   total=0; for(const l of lines) if(l.pot) total++;
@@ -353,10 +361,15 @@ function gemXY(c,i){
 
 // ================== Luật chơi ==================
 function isLive(c){return c&&cols.includes(c)&&c.line&&c.line.state==='live';}
+function canUse(c){return isLive(c)&&!c.line.lock;}
+function colOfLine(id){return cols.find(c=>c.line&&c.line.id===id);}
 function freeSlots(){let n=0; for(let i=0;i<unlocked;i++) if(!store[i]) n++; return n;}
 // kiểm tra thả chuỗi gem vào cột: '' = hợp lệ, còn lại là lý do
 function checkCol(chain,c,srcCol){
-  if(!isLive(c)||c===srcCol) return 'x';
+  if(c===srcCol) return 'x';
+  if(isLive(c)&&c.line.lock) return 'locked';
+  if(c&&c.line&&c.line.state==='wait') return 'wait';
+  if(!isLive(c)) return 'x';
   const g=c.line.gems;
   if(g.length+chain.length>LV.cap) return 'full';
   if(chain.some(x=>x.h)) return g.length?'hidden':'';
@@ -366,18 +379,20 @@ function checkCol(chain,c,srcCol){
 }
 function checkStore(chain){ return chain.length<=freeSlots()?'':'sfull'; }
 const REASON={full:'Sợi dây này đã không chứa thêm được nữa.',color:'Chỉ những viên cùng màu mới nối được với nhau.',
-  hidden:'Viên bí ẩn chỉ đặt được vào dây trống.',sfull:'Ô tạm không còn đủ chỗ.'};
+  hidden:'Viên bí ẩn chỉ đặt được vào dây trống.',sfull:'Ô tạm không còn đủ chỗ.',
+  locked:'Sợi dây này đang bị khoá.',wait:'Dây này đang chờ dây liên kết hoàn thành.'};
 
 function snapshot(){
-  if(cols.some(c=>c.line.state!=='live')) return; // đang khử dây: giữ mốc hoàn tác trước đó cho nhất quán
-  history.push(JSON.stringify({cols:cols.map(c=>({id:c.line.id,pot:c.line.pot,gems:c.line.gems})),
-    queue:queue.map(l=>({id:l.id,pot:l.pot,gems:l.gems})),store,progress,unlocked,ropeLeft}));
+  if(cols.some(c=>c.line.state==='closing'||c.line.state==='lid')) return; // đang khử dây: giữ mốc hoàn tác trước đó cho nhất quán
+  const sv=l=>({id:l.id,pot:l.pot,gems:l.gems,lock:l.lock,link:l.link,st:l.state==='wait'?'wait':'live'});
+  history.push(JSON.stringify({cols:cols.map(c=>sv(c.line)),
+    queue:queue.map(sv),store,progress,unlocked,ropeLeft}));
   if(history.length>300) history.shift();
 }
 function undo(){
   if(busy||drag||!history.length||ended) return;
   const s=JSON.parse(history.pop());
-  cols=s.cols.map(l=>newCol({...l,state:'live',filled:0},false));
+  cols=s.cols.map(l=>newCol({...l,state:l.st||'live',filled:0},false));
   queue=s.queue.map(l=>({...l,state:'live',filled:0}));
   store=s.store; progress=s.progress; shownProg=progress; unlocked=s.unlocked; hintShow=null; streak=0;
   layoutCols(true); play('Button',0.7);
@@ -398,7 +413,6 @@ function srcPos(src,k){ return src.t==='col'?gemXY(src.c,src.i+k):slotPos(src.si
 function commit(src,chain,froms,dst){
   snapshot(); hintShow=null;
   if(src.t==='col'){ src.c.line.gems.splice(src.i); kick(src.c,10); } else store[src.si]=null;
-  let reveal=false; chain.forEach(g=>{ if(g.h){g.h=false; reveal=true;} });
   const D=chain.length*30+210;
   if(dst.t==='col'){
     const c=dst.c, base=c.line.gems.length, connect=base>0;
@@ -406,21 +420,28 @@ function commit(src,chain,froms,dst){
     chain.forEach((g,k)=>fly(g,froms[k],()=>gemXY(c,base+k),k*30,210,{ease:'back',
       onEnd:k===0?()=>{ kick(c,8);
         if(connect&&c.line.gems[base-1]&&c.line.gems[base-1].c===chain[0].c){ flashes.set(c.line.gems[base-1],now); flashes.set(chain[0],now); const q=gemXY(c,base); sparkle(q.x,q.y-gemSpacing()/2,5); play('Putup1',0.5); }
-        if(reveal) burst(()=>gemXY(c,base),130); }:null}));
+        }:null}));
   } else {
     const order=[dst.si]; for(let i=0;i<unlocked;i++) if(i!==dst.si&&!store[i]) order.push(i);
-    chain.forEach((g,k)=>{ const si=order[k]; store[si]=g; fly(g,froms[k],slotPos(si),k*30,230,{ease:'back'}); });
+    chain.forEach((g,k)=>{ const si=order[k]; store[si]=g; if(g.h){ g.h=false; setTimeout(()=>revealFx(slotPos(si)),230+k*30); } fly(g,froms[k],slotPos(si),k*30,230,{ease:'back'}); });
     storeUsed=true; tipShown=false;
   }
   play('Putdown'+(Math.random()<.5?0:1)); buzz(12);
+  if(src.t==='col') revealExposed(src.c,160);
   busy++; setTimeout(()=>{busy--; afterMove();},D+20);
 }
 
 function afterMove(){
   let any=false;
   cols.forEach(c=>{
-    const L=c.line; if(!L||L.state!=='live'||!L.pot) return;
-    if(L.gems.length===LV.cap && L.gems.every(g=>!g.h&&g.c===L.pot)){ eliminate(c); any=true; }
+    const L=c.line; if(!L||L.state!=='live'||!L.pot||L.lock) return;
+    if(L.gems.length===LV.cap && L.gems.every(g=>g.c===L.pot)){
+      L.gems.forEach(g=>g.h=false);
+      if(L.link){ const pc=colOfLine(L.link);
+        if(pc&&pc.line.state==='wait'){ eliminate(c); eliminate(pc); }
+        else { L.state='wait'; L.t0=now; play('Putup1',0.6); kick(c,8); }   // xong trước: chờ dây liên kết
+      } else eliminate(c);
+      any=true; }
   });
   if(any) streak++; else { streak=0; checkStuck(); }
   updateTip();
@@ -455,7 +476,7 @@ function eliminate(c){
   setTimeout(()=>{
     const pot=L.pot, s0=sk(), from={x:c.x,y:SHELF_TOP+3};
     const i=cols.indexOf(c); if(i>=0) cols.splice(i,1);   // dây biến mất cùng lúc rương nhấc lên
-    progress++;
+    progress++; onLineDone(pot);
     const nx=queue.shift();
     if(nx){ const nc=newCol(nx,false); nc.x=DW+90; cols.push(nc); }
     layoutCols(false,260,340);                              // các cột trượt lấp chỗ sau ~0.26s
@@ -477,10 +498,28 @@ function eliminate(c){
   },tFill+220);
 }
 
+function onLineDone(pot){
+  cols.forEach(c=>{ const L=c.line, k=L.lock; if(!k||L.state!=='live') return;
+    if(k.t==='n'){ k.n--; k.hit=now; if(k.n<=0) unlockLine(c); }
+    else if(k.c===pot) unlockLine(c);
+  });
+}
+function unlockLine(c){
+  const L=c.line; L.lock=null; L.unT=now; play('ClearEnd',0.8); buzz(15);
+  const y=(gemFirstY()+knotY())/2; burst({x:c.x,y},200); sparkle(c.x,y,8);
+  revealExposed(c,350);
+  setTimeout(()=>{ updateTip(); },400);
+}
+// lật gem ẩn khi nó thành viên dưới cùng của dây
+function revealExposed(c,delay){
+  const L=c.line; if(!L||L.lock) return; const g=L.gems[L.gems.length-1];
+  if(g&&g.h){ g.h=false; g.rv=now+(delay||0); setTimeout(()=>{ if(cols.includes(c)) revealFx(gemXY(c,L.gems.indexOf(g))); },delay||0); }
+}
+function revealFx(p){ burst(p,120); sparkle(p.x,p.y,5); play('Putup1',0.7); }
 function legalMoves(){
   const mv=[];
   cols.forEach(c=>{
-    if(!isLive(c)) return; const g=c.line.gems;
+    if(!canUse(c)) return; const g=c.line.gems;
     for(let i=0;i<g.length;i++){
       const ch=g.slice(i), src={t:'col',c,i};
       cols.forEach(d=>{ if(checkCol(ch,d,c)==='') mv.push({src,dst:{t:'col',c:d},n:ch.length}); });
@@ -504,16 +543,17 @@ function win(){ ended=true; play('Win'); onWinEconomy(); document.getElementById
 function solveFirstMove(limit){
   const cap=LV.cap;
   const enc=g=>g.h?g.c+10:g.c;
-  const live=cols.filter(c=>c.line&&c.line.state==='live');
+  const live=cols.filter(c=>c.line&&c.line.state==='live'&&!c.line.lock);
   const vis0=live.map(c=>[c.line.pot,c.line.gems.map(enc)]);
   const q0=queue.map(l=>[l.pot,l.gems.map(enc)]);
   const st0=[]; for(let i=0;i<unlocked;i++) if(store[i]) st0.push(store[i].c);
-  const nst=unlocked, need=total-progress-cols.filter(c=>c.line&&c.line.state!=='live').length;
+  const nst=unlocked, need=total-progress-cols.filter(c=>c.line&&(c.line.state!=='live'||(c.line.lock&&c.line.pot))).length;
   const runOf=g=>{const e=g[g.length-1]; if(e>10) return 1; let n=1; for(let i=g.length-2;i>=0&&g[i]===e;i--) n++; return n;};
   function settle(s){
     let ch=true;
+    for(const v of s.v){ if(v&&v[1].length&&v[1][v[1].length-1]>10){ v[1]=v[1].slice(); v[1][v[1].length-1]-=10; } }
     while(ch){ch=false; for(let i=0;i<s.v.length;i++){const v=s.v[i];
-      if(v&&v[0]&&v[1].length===cap&&v[1].every(x=>x===v[0])){s.p++; s.v[i]=s.q<q0.length?q0[s.q]:null; s.q++; ch=true;}}}
+      if(v&&v[0]&&v[1].length===cap&&v[1].every(x=>x%10===v[0])){s.p++; s.v[i]=s.q<q0.length?q0[s.q]:null; s.q++; ch=true;}}}
     return s;
   }
   const key=s=>JSON.stringify([s.v,s.q,s.st.slice().sort()]);
@@ -611,6 +651,7 @@ function shakeX(c){const t=shakes[c&&c.line?c.line.id:c]; if(t==null) return 0; 
 function startDrag(src,p){
   const chain=chainOf(src); if(!chain.length||chain.some(g=>flySet.has(g))) return false;
   const nodes=chain.map((g,k)=>{const q=srcPos(src,k); return {x:q.x,y:q.y,px:q.x,py:q.y};}); nodes[0].px=nodes[0].x; 
+  if(src.t==='col'&&!canUse(src.c)) return false;
   drag={src,chain,nodes,p,sx:p.x,off:{x:nodes[0].x-p.x,y:nodes[0].y-p.y},hover:null,t0:now,acc:0,th:nodes.map(()=>0),om:nodes.map(()=>0),hx:nodes[0].x,hv:0,ha:0,hvs:0};
   if(src.t==='col') kick(src.c,7);
   hintShow=null; play('Putup'+(Math.random()<.5?0:1),0.8); buzz(8);
@@ -647,15 +688,16 @@ cv.addEventListener('pointerdown',e=>{
   const si=slotAt(p,false);
   if(si>=0){
     if(si>=unlocked){ if(!busy&&!drag){ snapshot(); unlocked++; play('ClearEnd'); burst(slotPos(si),150);} return; } // ô AD: mở miễn phí
-    if(store[si]&&startDrag({t:'slot',si},p)){ pid=e.pointerId; cv.setPointerCapture&&cv.setPointerCapture(pid); }
+    if(store[si]&&startDrag({t:'slot',si},p)){ pid=e.pointerId; try{cv.setPointerCapture(pid);}catch(_){} }
     return;
   }
   const c=colAt(p,false);
+  if(c&&cols.includes(c)&&(c.line.lock||c.line.state==='wait')){ showToast(REASON[c.line.lock?'locked':'wait']); play('Error',0.6); shakes[c.line.id]=now; return; }
   if(!c||!isLive(c)||!c.line.gems.length) return;
   const sp=gemSpacing(); let i=Math.round((p.y-gemFirstY())/sp);
   if(i<0) return; const n=c.line.gems.length;
   if(i>=n){ if(p.y-gemXY(c,n-1).y>sp*1.1) return; i=n-1; }
-  if(startDrag({t:'col',c,i},p)){ pid=e.pointerId; cv.setPointerCapture&&cv.setPointerCapture(pid); }
+  if(startDrag({t:'col',c,i},p)){ pid=e.pointerId; try{cv.setPointerCapture(pid);}catch(_){} }
 });
 cv.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==pid) return; const ce=e.getCoalescedEvents?e.getCoalescedEvents():null; const p=toDesign(ce&&ce.length?ce[ce.length-1]:e); drag.p=p; drag.hover=hoverOf(p);
   if(!drag.whip&&drag.src.t==='col'){ const dx=p.x-drag.sx; if(Math.abs(dx)>10){ drag.whip=true; kick(drag.src.c,13,dx>0?-1:1); } } });
@@ -714,7 +756,9 @@ function drawGlow(x,y,s,a){ const im=img('fx/glow.png'); if(!im||a<=0) return; c
 
 // gem vẽ theo tỉ lệ sprite gốc (sk) – size chỉ là hệ số so với gemSize()
 function drawGem(g,x,y,size,alpha){
-  const im=img(g.h?'gem/hidden.png':`gem/${g.c}.png`); if(!im) return;
+  let rh=false;
+  if(g.rv!=null){ const t=(now-g.rv)/260; if(t<0) rh=true; else if(t<1){ size*=1+0.3*Math.sin(Math.PI*t); } else g.rv=null; }
+  const im=img(g.h||rh?'gem/hidden.png':`gem/${g.c}.png`); if(!im) return;
   const k=sk()*size/gemSize();
   if(alpha!=null) ctx.globalAlpha=alpha;
   ctx.drawImage(im,x-im.width*k/2,y-im.height*k/2,im.width*k,im.height*k); ctx.globalAlpha=1;
@@ -784,6 +828,42 @@ function hardBanner(pct){
   }});
 }
 
+// ---- blocker: mây che dây khoá + huy hiệu; dây chờ liên kết; thanh nối hai rương ----
+function drawLineBlockers(c,yo,alpha){
+  const L=c.line, k=sk(), x=c.x+shakeX(c);
+  const y0=gemFirstY()-14+yo, y1=knotY()+10+yo, cy=(y0+y1)/2;
+  let a=L.lock?1:0, sc=1;
+  if(!L.lock&&L.unT!=null){ const t=(now-L.unT)/450; if(t<1){ a=1-t; sc=1+0.35*t; } }
+  if(a>0){
+    const cw=Math.min(colStep()*1.12,140*k/K0*1.1), n=Math.max(2,Math.ceil((y1-y0)/(cw*1.05)));
+    ctx.save(); ctx.globalAlpha=a*alpha;
+    for(let i=0;i<=n;i++){ const im=img('lock/cloud'+(i%3)+'.png'); if(!im) continue;
+      const yy=y0+(y1-y0)*i/n, w=cw*sc*(i%2?1.05:0.95), h=w*im.height/im.width, dx=(i%2?-1:1)*cw*0.08*sc+Math.sin(now/900+i)*2;
+      ctx.drawImage(im,x+dx-w/2,yy-h/2,w,h); }
+    if(L.lock){
+      const hit=L.lock.hit!=null?Math.max(0,1-(now-L.lock.hit)/350):0, bs=Math.min(92,colStep()*0.86)*(1+0.25*Math.sin(Math.PI*hit));
+      drawImgC('lock/y1.png',x,cy,bs);
+      if(L.lock.t==='n') txt(String(L.lock.n),x,cy+2,bs*0.5,'#fff','#141c44',5);
+      else drawPotClosed(L.lock.c,x,cy+bs*0.3,k*0.62);
+      drawImgC('lock/suo.png',x,cy-bs*0.6,bs*0.4);
+    }
+    ctx.restore();
+  }
+  if(L.state==='wait'){
+    const t=(now-L.t0)/1000, pul=0.5+0.5*Math.sin(t*5);
+    L.gems.forEach((g,i)=>{ const q=gemXY(c,i); drawGlow(q.x,q.y,gemSize()*2,0.25+0.25*pul); });
+    drawImgC('lock/y1.png',x,SHELF_TOP+52+yo,46+4*pul); drawImgC('lock/suo.png',x,SHELF_TOP+51+yo,26+3*pul);
+  }
+}
+function drawLinks(){
+  const done=new Set();
+  cols.forEach(c=>{ const L=c.line; if(!L||!L.link||done.has(L.id)) return; const pc=colOfLine(L.link); if(!pc) return;
+    done.add(L.id); done.add(pc.line.id);
+    const im=img('lock/potLink.png'); if(!im) return;
+    const xa=Math.min(c.x,pc.x), xb=Math.max(c.x,pc.x), w=xb-xa+40, h=Math.max(20,w*im.height/im.width), y=SHELF_TOP-30*sk()/K0+Math.min(colYOff(c),colYOff(pc));
+    ctx.save(); ctx.globalAlpha=Math.min(colAlpha(c),colAlpha(pc)); ctx.drawImage(im,(xa+xb)/2-w/2,y-h/2,w,h); ctx.restore();
+  });
+}
 function render(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   // nền đêm gốc: neo trên, phủ ngang, phần núi phía dưới nằm ngoài khung như bản gốc
@@ -834,7 +914,9 @@ function render(){
       drawGem(g,p.x,p.y,s,alpha);
       if(lit){ ctx.save(); ctx.globalCompositeOperation='lighter'; drawGem(g,p.x,p.y,s,0.5*lit); ctx.restore(); }
     });
+    drawLineBlockers(c,yo,alpha);
   });
+  drawLinks();
 
   // ---- ô tạm ----
   for(let i=0;i<STORE_MAX;i++){
@@ -960,6 +1042,7 @@ window.__gsAuto=function(){
     doMove(m); setTimeout(step,450);
   }; step();
 };
+window.__gsI=()=>({cols,queue,store,legalMoves,doMove,checkCol,afterMove,newGem,get progress(){return progress;}});
 window.__gsFail=()=>{ended=true;openFail();};
 window.__gsDrag=()=>drag&&{p:drag.p,nodes:drag.nodes.map(n=>({x:n.x,y:n.y}))};
 window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c)),store:store.map(g=>g&&g.c),busy,ended,closing:cols.filter(c=>c.line.state!=='live').length});
