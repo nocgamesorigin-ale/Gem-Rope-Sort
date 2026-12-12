@@ -305,7 +305,7 @@ function knotY(){return gemFirstY()+(LV.cap-1)*gemSpacing()+66;}
 function slotPos(si){return {x:DW/2+(si-1.5)*SLOT_GAP, y:SLOT_Y};}
 // dây đung đưa khi gem rời/đáp
 function kick(c,a,dir){ if(c) c.sw={t0:now,a:a*(dir||(Math.random()<.5?-1:1))}; }
-function swayAt(c,f){ if(!c.sw) return 0; const t=(now-c.sw.t0)/1000; if(t>1.8){c.sw=null;return 0;} return c.sw.a*Math.sin(t*9)*Math.exp(-t*3.0)*f; }
+function swayAt(c,f){ if(!c.sw) return 0; const t=(now-c.sw.t0)/1000; if(t>1.8){c.sw=null;return 0;} return c.sw.a*Math.sin(t*6.6)*Math.exp(-t*2.3)*f*(1-Math.exp(-t*30)); }
 function colYOff(c){ // cột mới vào: rơi nhẹ xuống
   if(!c.drop) return 0; const t=(now-c.app)/520; if(t<0) return -150; if(t>=1){c.drop=false;return 0;} return -150*(1-easeOutBack(t));
 }
@@ -361,7 +361,7 @@ function chainOf(src){ return src.t==='col'?src.c.line.gems.slice(src.i):[store[
 function srcPos(src,k){ return src.t==='col'?gemXY(src.c,src.i+k):slotPos(src.si); }
 function commit(src,chain,froms,dst){
   snapshot(); hintShow=null;
-  if(src.t==='col'){ src.c.line.gems.splice(src.i); kick(src.c,16); } else store[src.si]=null;
+  if(src.t==='col'){ src.c.line.gems.splice(src.i); kick(src.c,10); } else store[src.si]=null;
   let reveal=false; chain.forEach(g=>{ if(g.h){g.h=false; reveal=true;} });
   const D=chain.length*30+210;
   if(dst.t==='col'){
@@ -575,8 +575,8 @@ function shakeX(c){const t=shakes[c&&c.line?c.line.id:c]; if(t==null) return 0; 
 function startDrag(src,p){
   const chain=chainOf(src); if(!chain.length||chain.some(g=>flySet.has(g))) return false;
   const nodes=chain.map((g,k)=>{const q=srcPos(src,k); return {x:q.x,y:q.y,px:q.x,py:q.y};}); nodes[0].px=nodes[0].x; 
-  drag={src,chain,nodes,p,sx:p.x,off:{x:nodes[0].x-p.x,y:nodes[0].y-p.y},hover:null,t0:now,acc:0};
-  if(src.t==='col') kick(src.c,10);
+  drag={src,chain,nodes,p,sx:p.x,off:{x:nodes[0].x-p.x,y:nodes[0].y-p.y},hover:null,t0:now,acc:0,th:nodes.map(()=>0),om:nodes.map(()=>0),hx:nodes[0].x,hv:0,ha:0,hvs:0};
+  if(src.t==='col') kick(src.c,7);
   hintShow=null; play('Putup'+(Math.random()<.5?0:1),0.8); buzz(8);
   return true;
 }
@@ -622,34 +622,39 @@ cv.addEventListener('pointerdown',e=>{
   if(startDrag({t:'col',c,i},p)){ pid=e.pointerId; cv.setPointerCapture&&cv.setPointerCapture(pid); }
 });
 cv.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==pid) return; const ce=e.getCoalescedEvents?e.getCoalescedEvents():null; const p=toDesign(ce&&ce.length?ce[ce.length-1]:e); drag.p=p; drag.hover=hoverOf(p);
-  if(!drag.whip&&drag.src.t==='col'){ const dx=p.x-drag.sx; if(Math.abs(dx)>10){ drag.whip=true; kick(drag.src.c,18,dx>0?-1:1); } } });
+  if(!drag.whip&&drag.src.t==='col'){ const dx=p.x-drag.sx; if(Math.abs(dx)>10){ drag.whip=true; kick(drag.src.c,13,dx>0?-1:1); } } });
 function up(e){ if(e.pointerId!==pid) return; pid=null; if(drag){ drag.p=toDesign(e); drag.hover=hoverOf(drag.p); endDrag(); } }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 
-// vật lý chuỗi đang kéo — viên được cầm bám 1:1 theo ngón tay (không trễ, không hút giật cục);
-// các viên dưới là con lắc nối tiếp: bước vật lý cố định 1/240s nên mượt ở mọi tốc độ khung hình.
-const DRAG_H=1000/240;
+// vật lý chuỗi đang kéo — viên được cầm bám 1:1 theo ngón tay; các viên dưới là chuỗi con lắc tính theo GÓC
+// (mỗi đoạn có góc θ và vận tốc góc ω): dao động êm, chu kỳ ~1s, tắt dần trong ~1.5s, không bao giờ giật hay gập ngược.
+// Gia tốc ngón tay được làm mượt trước khi đẩy con lắc nên dù pointermove thưa vẫn không bị khựng.
+const DRAG_H=1000/240, PEND_W2=42, PEND_DAMP=5.2, PEND_COUPLE=26, PEND_DRIVE=0.55, PEND_MAX=1.05;
 function stepDrag(dt){
   const n=drag.nodes, h=n[0], L=gemSpacing()*0.95;
   drag.acc=(drag.acc||0)+Math.min(dt,50);
-  // độ lệch lúc nhặt (ngón tay không đúng tâm viên) tan dần mượt trong ~120ms
-  const dec=Math.pow(0.5,Math.min(dt,50)/40); drag.off.x*=dec; drag.off.y*=dec;
+  const dec=Math.pow(0.5,Math.min(dt,50)/45); drag.off.x*=dec; drag.off.y*=dec;
   const tx=drag.p.x+drag.off.x, ty=drag.p.y+drag.off.y;
   const steps=Math.floor(drag.acc/DRAG_H); drag.acc-=steps*DRAG_H;
-  const sx=h.x, sy=h.y;
+  const sx=h.x, sy=h.y, H=DRAG_H/1000, th=drag.th, om=drag.om;
   for(let s=1;s<=steps;s++){
-    // nội suy vị trí đầu chuỗi trong các bước con → chuyển động liên tục kể cả khi pointermove thưa
-    h.px=h.x; h.py=h.y; h.x=sx+(tx-sx)*s/steps; h.y=sy+(ty-sy)*s/steps;
-    for(let j=1;j<n.length;j++){ const q=n[j];
-      let vx=(q.x-q.px)*0.968, vy=(q.y-q.py)*0.968; const sp=Math.hypot(vx,vy); if(sp>9){ vx*=9/sp; vy*=9/sp; }
-      q.px=q.x; q.py=q.y; q.x+=vx; q.y+=vy+0.085; }
-    for(let it=0;it<3;it++) for(let j=1;j<n.length;j++){ const a=n[j-1],b=n[j];
-      const dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy)||1; b.x=a.x+dx/d*L; b.y=a.y+dy/d*L; }
-    // độ cứng uốn nhẹ: chuỗi treo gần thẳng, chỉ lắc vừa phải
-    for(let j=1;j<n.length;j++){ const a=n[j-1], q=n[j];
-      q.x+=(a.x-q.x)*0.022; if(q.y<a.y+L*0.35) q.y=a.y+L*0.35; }
+    h.x=sx+(tx-sx)*s/steps; h.y=sy+(ty-sy)*s/steps;
+    // vận tốc & gia tốc ngang của đầu chuỗi, lọc thông thấp (~60ms)
+    const vx=(h.x-drag.hx)/H; drag.hx=h.x;
+    const ax=(vx-drag.hv)/H; drag.hv=vx;
+    drag.ha+=(ax-drag.ha)*Math.min(1,H/0.06); drag.hvs+=(vx-drag.hvs)*Math.min(1,H/0.08);
+    for(let j=1;j<n.length;j++){
+      const t=th[j], up=th[j-1]||0;
+      let a=-PEND_W2*Math.sin(t) - PEND_DAMP*om[j] - (drag.ha*PEND_DRIVE+drag.hvs*0.9)*Math.cos(t)/L*(j===1?1:0.55);
+      if(j>1) a+=PEND_COUPLE*(up-t);            // các đoạn dưới đi theo đoạn trên → cong mềm như dây
+      if(j<n.length-1) a+=PEND_COUPLE*0.5*(th[j+1]-t);
+      om[j]+=a*H;
+    }
+    for(let j=1;j<n.length;j++){ th[j]+=om[j]*H;
+      if(Math.abs(th[j])>PEND_MAX){ th[j]=Math.sign(th[j])*PEND_MAX; om[j]*=0.3; } }
   }
   if(!steps){ h.x=tx; h.y=ty; }
+  for(let j=1;j<n.length;j++){ const a=n[j-1]; n[j].x=a.x+Math.sin(th[j])*L; n[j].y=a.y+Math.cos(th[j])*L; }
 }
 
 // ================== Vẽ ==================
@@ -836,10 +841,12 @@ function render(){
   if(drag){
     stepDrag(dt);
     const n=drag.nodes;
-    ctx.save(); ctx.lineCap='round'; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(n[0].x,n[0].y);
-    for(let j=1;j<n.length;j++) ctx.lineTo(n[j].x,n[j].y); ctx.stroke(); ctx.restore();
+    if(n.length>1){ ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round'; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(n[0].x,n[0].y);
+      for(let j=1;j<n.length-1;j++){ const mx=(n[j].x+n[j+1].x)/2, my=(n[j].y+n[j+1].y)/2; ctx.quadraticCurveTo(n[j].x,n[j].y,mx,my); }
+      const z=n[n.length-1]; ctx.lineTo(z.x,z.y); ctx.stroke(); ctx.restore(); }
     const pt=Math.min(1,(now-drag.t0)/160), pop=1+0.1*easeOutBack(pt);
-    for(let j=n.length-1;j>=0;j--) drawGem(drag.chain[j],n[j].x,n[j].y,gs*(j===0?pop:1+0.05*pt));
+    for(let j=n.length-1;j>=0;j--){ const rot=j?-drag.th[j]*0.55:-(drag.th[1]||0)*0.25;
+      ctx.save(); ctx.translate(n[j].x,n[j].y); ctx.rotate(rot); drawGem(drag.chain[j],0,0,gs*(j===0?pop:1+0.05*pt)); ctx.restore(); }
   }
 
   // ---- fx ----
