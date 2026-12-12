@@ -8,7 +8,7 @@
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{height:100%;overflow:hidden;background:#0d1a3d;font-family:"Arial Rounded MT Bold","Nunito","Segoe UI",Arial,sans-serif;}
   body{user-select:none;-webkit-user-select:none;touch-action:none;}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;}
   .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,8,26,.66);z-index:10;}
   .ov.show{display:flex;animation:fade .2s ease;}
   @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -37,6 +37,83 @@
   .gb:active{transform:scale(.94);}
   .gb.g{background-image:url(assets/ui/btn_green.png);text-shadow:0 2px 0 #187a10,0 0 3px #187a10;}
   .gb.y{background-image:url(assets/ui/btn_yellow.png);text-shadow:0 2px 0 #b45a00,0 0 3px #b45a00;}
+  /* ===== Màn Home (bố cục từ homeui.prefab gốc, 1080x1920 quy về 750x1334) ===== */
+  #home{position:fixed;inset:0;z-index:5;display:none;overflow:hidden;background:linear-gradient(#142a6b,#2b4ea6 55%,#5a7fd0);}
+  #home.show{display:block;}
+  #hs{position:absolute;left:0;top:0;width:750px;height:1334px;transform-origin:0 0;}
+  #hs .a{position:absolute;transform:translate(-50%,-50%);}
+  #hs img{display:block;pointer-events:none;}
+  .cl{animation:drift 9s ease-in-out infinite alternate;}
+  @keyframes drift{from{margin-left:-14px}to{margin-left:14px}}
+  #logo{width:520px;text-align:center;line-height:.92;font-weight:900;font-size:98px;color:#fff;letter-spacing:1px;
+    -webkit-text-stroke:5px #1f4fb0;paint-order:stroke fill;text-shadow:0 8px 0 #12307a,0 14px 18px rgba(0,0,0,.35);}
+  #logo span{display:block;}
+  #logo .l1{color:#ffd23a;-webkit-text-stroke:6px #1f4fb0;}
+  #logo .l2{font-size:76px;color:#7ee8ff;}
+  #board{width:560px;height:574px;border-radius:46px;background:linear-gradient(#fff8ec,#f6e6cc);box-shadow:0 0 0 7px #ffd58a,0 0 0 12px #e59a3c,0 16px 0 10px rgba(10,20,60,.35);}
+  #hb{position:absolute;left:30px;top:28px;width:500px;height:500px;border-radius:14px;background:#efe2cd;}
+  #bTitle{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-weight:900;font-size:24px;color:#b06a24;}
+  .hbtn{cursor:pointer;pointer-events:auto;transition:transform .08s;}
+  .hbtn:active,.hbtn.down{transform:translate(-50%,-50%) scale(.93)!important;}
+  .hbtn>img:first-child{width:100%;height:100%;}
+  .hbtn img{height:auto;}
+  #drawBtn{width:311px;height:139px;}
+  #drawBtn .ic{position:absolute;left:44px;top:18px;width:71px;}
+  #drawBtn .cnt{position:absolute;left:20px;width:120px;top:78px;text-align:center;font-weight:900;font-size:27px;color:#fff;-webkit-text-stroke:4px #1d4fa8;paint-order:stroke fill;}
+  #drawBtn .tx{position:absolute;left:130px;right:14px;top:30px;text-align:center;font-weight:900;font-size:31px;line-height:1.05;color:#fff;-webkit-text-stroke:5px #1d4fa8;paint-order:stroke fill;}
+  #enterBtn{width:378px;height:171px;}
+  #enterBtn .t1{position:absolute;left:0;right:0;top:30px;text-align:center;font-weight:900;font-size:44px;color:#fff;-webkit-text-stroke:6px #b8580a;paint-order:stroke fill;}
+  #enterBtn .t2{position:absolute;left:0;right:0;top:90px;text-align:center;font-weight:900;font-size:30px;color:#fff6d9;-webkit-text-stroke:5px #b8580a;paint-order:stroke fill;}
+  #enterBtn.pulse{animation:pulse .5s ease 3;}
+  @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.1)}}
+  .sbtn{width:112px;height:122px;}
+  .sbtn .bg{position:absolute;left:0;top:0;width:112px;height:112px;}
+  .sbtn .ic{position:absolute;left:50%;top:50px;transform:translate(-50%,-50%);}
+  .sbtn .lb{position:absolute;left:-2px;top:88px;width:116px;height:44px;}
+  .sbtn .lt{position:absolute;left:-10px;right:-10px;top:93px;text-align:center;font-weight:900;font-size:22px;color:#fff;-webkit-text-stroke:4px #c0542a;paint-order:stroke fill;}
+  #prof{width:110px;height:110px;}
+  #prof .p{position:absolute;left:6px;top:6px;width:98px!important;height:98px!important;border-radius:22px;}
+  #prof .f{position:absolute;left:0;top:0;width:110px;height:110px;}
+  #prof .g{position:absolute;left:76px;top:73px;width:40px;}
+  .pill{width:196px;height:58px;}
+  .pill .bg{position:absolute;inset:0;width:100%;height:100%;}
+    .pill .ic{position:absolute;left:-22px;top:50%;transform:translateY(-50%);}
+  .pill .v{position:absolute;left:40px;right:40px;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:28px;color:#fff;-webkit-text-stroke:4px #1b2c5c;paint-order:stroke fill;}
+  .pill .hn{position:absolute;left:-22px;width:64px;top:10px;text-align:center;font-weight:900;font-size:26px;color:#fff;-webkit-text-stroke:4px #b0162a;paint-order:stroke fill;}
+  .pill .ad{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;}
+  #hfx{position:absolute;left:0;top:0;width:750px;height:1334px;pointer-events:none;}
+  #htoast{position:absolute;left:375px;top:830px;transform:translate(-50%,-50%);min-width:520px;padding:18px 30px;border-radius:30px;background:#fff6e3;border:5px solid #4b8ff0;
+    color:#a5452a;font-weight:900;font-size:27px;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;}
+  #htoast.show{opacity:1;}
+  /* popup cao (tác phẩm / xếp hạng / thể lực) */
+  .pp.tall{aspect-ratio:1006/1500;background:none;border:solid transparent;border-width:min(13vw,56px);border-image:url(assets/ui/panel.png) 170 fill / min(13vw,56px) stretch;}
+  .pp.tall .pt{top:calc(-1 * min(10vw,44px));}
+  .pp.tall .x{right:-9%;top:-7%;}
+  .pp.tall .pc{left:-2%;right:-2%;top:6%;bottom:-2%;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:4%;width:100%;flex:1;}
+  .box{background:#efe3cf;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6% 4%;position:relative;box-shadow:inset 0 3px 6px rgba(120,80,30,.18);}
+  .box b{color:#8a5a2a;font-size:min(4vw,17px);}
+  .box canvas{width:78%;aspect-ratio:1;border-radius:8px;background:#e5d6bd;}
+  .box .lock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(10vw,44px);}
+  .box .bar{width:90%;height:min(3.4vw,14px);border-radius:8px;background:#cdb89a;overflow:hidden;position:relative;}
+  .box .bar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#7ee35d,#33b51b);}
+  .box small{color:#8a5a2a;font-weight:800;font-size:min(3.4vw,14px);}
+  .pgr{display:flex;align-items:center;justify-content:center;gap:5%;width:100%;margin-top:3%;color:#7b4b1e;font-weight:900;font-size:min(5vw,20px);}
+  .pgr button{width:min(10vw,42px);height:min(10vw,42px);border-radius:12px;border:none;background:linear-gradient(#5fb2ff,#2f74e0);color:#fff;font-size:min(6vw,24px);font-weight:900;box-shadow:0 4px 0 #1c4fa8;cursor:pointer;}
+  .unl{background:#c48b52;color:#fff;border-radius:20px;padding:1.5% 6%;font-weight:900;font-size:min(4.2vw,18px);margin-bottom:3%;}
+  .rk{width:100%;display:flex;flex-direction:column;gap:3%;flex:1;}
+  .rrow{display:flex;align-items:center;gap:4%;background:#fff3dc;border-radius:16px;padding:2.5% 4%;color:#7b4b1e;font-weight:900;font-size:min(4.6vw,19px);}
+  .rrow img{height:min(11vw,46px);}
+  .rrow .av{border-radius:10px;}
+  .rrow span{flex:1;text-align:left;}
+  .note{color:#8a5a2a;font-weight:700;font-size:min(3.6vw,15px);line-height:1.35;margin-top:3%;}
+  .gb .ic{height:52%;vertical-align:middle;margin-right:3%;}
+  .gb{white-space:nowrap;}
+  #x3Btn,#powBuy,#powAd{font-size:min(4.8vw,20px);}
+  .rw{display:flex;align-items:center;justify-content:center;gap:5%;width:100%;margin:3% 0 1%;}
+  .rw div{display:flex;align-items:center;gap:6px;font-weight:900;font-size:min(7vw,30px);color:#fff;-webkit-text-stroke:5px #8a4b13;paint-order:stroke fill;}
+  .rw img{height:min(11vw,48px);}
+  .hm{position:absolute;left:-4%;top:-5%;width:15%;aspect-ratio:1;background:url(assets/home/home.png) center/contain no-repeat;cursor:pointer;}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:20px;z-index:20;background:#0d1a3d;}
 </style>
 </head>
@@ -44,11 +121,61 @@
 <canvas id="cv"></canvas>
 <div id="loading">Đang tải…</div>
 
+<div id="home"><div id="hs">
+  <img class="a cl" src="assets/home/yun1.png" style="left:592px;top:165px;width:227px">
+  <img class="a cl" src="assets/home/yun2.png" style="left:172px;top:304px;width:278px;animation-delay:-3s">
+  <img class="a cl" src="assets/home/yun3.png" style="left:682px;top:500px;width:112px;animation-delay:-5s">
+  <img class="a cl" src="assets/home/yun4.png" style="left:82px;top:966px;width:185px;animation-delay:-7s">
+  <div class="a" id="logo" style="left:375px;top:205px"><span class="l1">Gem Rope</span><span class="l2">SORT</span></div>
+  <div class="a hbtn" id="prof" style="left:68px;top:69px"><img class="p" src="assets/home/tx.png"><img class="f" src="assets/home/txk.png"><img class="g" src="assets/home/sz.png"></div>
+  <div class="a hbtn pill" id="pCoin" style="left:634px;top:52px"><img class="bg" src="assets/home/pill.png"><img class="ic" src="assets/home/coin.png" style="width:58px"><div class="v" id="hCoin">0</div></div>
+  <div class="a hbtn pill" id="pHeart" style="left:634px;top:122px"><img class="bg" src="assets/home/pill.png"><img class="ic" src="assets/home/heart.png" style="width:64px"><div class="hn" id="hHeart">5</div><div class="v" id="hHeartT">Đầy</div><img class="ad" src="assets/home/plus.png"></div>
+  <div class="a" id="board" style="left:375px;top:584px"><canvas id="hb"></canvas><div id="bTitle">Tranh 1/16 · 0%</div></div>
+  <div class="a hbtn" id="drawBtn" style="left:375px;top:973px"><img src="assets/home/an1.png"><img class="ic" src="assets/home/dz.png"><div class="cnt" id="hBean">0</div><div class="tx">Giữ để<br>ghép hạt</div></div>
+  <div class="a hbtn" id="enterBtn" style="left:375px;top:1161px"><img src="assets/home/an3.png"><div class="t1">Chơi nhận hạt</div><div class="t2" id="hLv">Màn 1</div></div>
+  <div class="a hbtn sbtn" id="worksBtn" style="left:85px;top:1157px"><img class="bg" src="assets/home/tb1.png"><img class="ic" src="assets/home/zp.png" style="width:91px"><img class="lb" src="assets/home/tb2.png"><div class="lt">Tác phẩm</div></div>
+  <div class="a hbtn sbtn" id="rankBtn" style="left:665px;top:1157px"><img class="bg" src="assets/home/tb1.png"><img class="ic" src="assets/home/phb.png" style="width:100px"><img class="lb" src="assets/home/tb2.png"><div class="lt">Xếp hạng</div></div>
+  <canvas id="hfx"></canvas>
+  <div id="htoast"></div>
+</div></div>
+
+
 <div class="ov" id="winOv"><div class="pp">
-  <div class="pt">Qua màn!</div>
+  <div class="pt">Qua màn!</div><b class="hm" id="winHome"></b>
   <div class="pc">
-    <div class="card"><img class="big" src="assets/ui/win_pot.png" alt="" style="width:62%"><p id="winTxt">Bạn đã hoàn thành màn 1</p></div>
-    <div class="row"><button class="gb g" id="nextBtn">Màn tiếp theo</button></div>
+    <div class="card"><img class="big" src="assets/ui/win_pot.png" alt="" style="width:52%"><p id="winTxt">Bạn đã hoàn thành màn 1</p>
+      <div class="rw"><div><img src="assets/home/coin.png">+<span id="rwCoin">10</span></div><div><img src="assets/home/bean.png">+<span id="rwBean">50</span></div></div>
+      <p style="font-size:min(3.6vw,15px);margin-top:0">Qua màn nhận hạt, về trang chủ để ghép tranh!</p></div>
+    <div class="row"><button class="gb y" id="x3Btn"><img class="ic" src="assets/ui/ad.png">x3 Thưởng</button><button class="gb g" id="nextBtn">Màn tiếp</button></div>
+  </div>
+</div></div>
+
+<div class="ov" id="worksOv"><div class="pp tall">
+  <div class="pt">Tác phẩm</div><b class="x" id="worksX"></b>
+  <div class="pc"><div class="unl" id="unlTxt">Đã mở khoá: 1/16</div><div class="grid" id="worksGrid"></div>
+    <div class="pgr"><button id="pgL">‹</button><span id="pgTxt">1/4</span><button id="pgR">›</button></div></div>
+</div></div>
+
+<div class="ov" id="rankOv"><div class="pp tall">
+  <div class="pt">Xếp hạng</div><b class="x" id="rankX"></b>
+  <div class="pc"><div class="rk" id="rankList"></div>
+    <p class="note">Bản gốc xếp hạng cùng bạn bè WeChat. Bản web chỉ lưu kỷ lục trên máy này.</p></div>
+</div></div>
+
+<div class="ov" id="powOv"><div class="pp">
+  <div class="pt">Thể lực</div><b class="x" id="powX"></b>
+  <div class="pc">
+    <div class="card"><div style="position:relative;width:40%"><img src="assets/home/heart.png" style="width:100%"><div id="powNum" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(11vw,46px);color:#fff;-webkit-text-stroke:6px #b0162a;paint-order:stroke fill">5</div></div>
+      <p id="powDes">Thời gian hồi thể lực tiếp theo</p><div class="num" id="powTime">--:--</div></div>
+    <div class="row"><button class="gb y" id="powBuy"><img class="ic" src="assets/home/coin.png">100 → +5</button><button class="gb g" id="powAd"><img class="ic" src="assets/ui/ad.png">+1</button></div>
+  </div>
+</div></div>
+
+<div class="ov" id="doneOv"><div class="pp">
+  <div class="pt">Hoàn thành!</div>
+  <div class="pc">
+    <div class="card"><canvas id="doneCv" width="300" height="300" style="width:58%;border-radius:12px"></canvas><p id="doneTxt">Bạn đã ghép xong tranh 1!</p></div>
+    <div class="row"><button class="gb g" id="doneOk">Tuyệt vời</button></div>
   </div>
 </div></div>
 
@@ -67,11 +194,13 @@
       <div class="tgs"><img id="tMusic" alt="Nhạc"><img id="tSound" alt="Âm thanh"><img id="tVib" alt="Rung"></div>
       <div class="lvsel"><button id="lvPrev">‹</button><span id="lvLabel">Màn 1</span><button id="lvNext">›</button></div>
     </div>
-    <div class="row"><button class="gb g" id="setClose">Tiếp tục</button><button class="gb y" id="setRetry">Chơi lại</button></div>
+    <div class="row" id="setRow"><button class="gb g" id="setClose">Tiếp tục</button><button class="gb y" id="setRetry">Chơi lại</button></div>
+    <b class="hm" id="setHome"></b>
   </div>
 </div></div>
 
 <script src="levels.js"></script>
+<script src="pictures.js"></script>
 <script>
 (function(){
 "use strict";
@@ -115,6 +244,8 @@ function resize(){
   DPR=Math.min(window.devicePixelRatio||1,2);
   cv.width=innerWidth*DPR; cv.height=innerHeight*DPR;
   SC=Math.min(innerWidth/DW, innerHeight/DH); OX=(innerWidth-DW*SC)/2; OY=(innerHeight-DH*SC)/2;
+  const hs=document.getElementById('hs'); if(hs) hs.style.transform=`translate(${OX}px,${OY}px) scale(${SC})`;
+  if(window.__homeResize) window.__homeResize();
 }
 addEventListener('resize',resize);
 
@@ -331,7 +462,7 @@ function checkStuck(){
   if(ended||busy||drag) return;
   if(!legalMoves().length){ ended=true; play('Fail'); setTimeout(()=>showOv('failOv'),500); document.getElementById('failRope').style.display=ropeLeft>0?'block':'none'; }
 }
-function win(){ ended=true; play('Win'); document.getElementById('winTxt').textContent='Bạn đã hoàn thành màn '+level+'!'; for(let i=0;i<6;i++) setTimeout(()=>burst({x:120+Math.random()*510,y:300+Math.random()*500},200),i*120); setTimeout(()=>showOv('winOv'),900); }
+function win(){ ended=true; play('Win'); onWinEconomy(); document.getElementById('winTxt').textContent='Bạn đã hoàn thành màn '+level+'!'; for(let i=0;i<6;i++) setTimeout(()=>burst({x:120+Math.random()*510,y:300+Math.random()*500},200),i*120); setTimeout(()=>showOv('winOv'),900); }
 
 // ---------- Solver cho gợi ý: best-first từ trạng thái hiện tại ----------
 function solveFirstMove(limit){
@@ -748,13 +879,13 @@ function drawProp(x,w,h,icon,iw,label,ls,badge){
   else { drawImgC('ui/badge.png',bx,by,46); if(badge.n>0) txt(String(badge.n),bx,by-1,24,'#fff','#a01010',4); else drawImgC('ui/plus.png',bx,by,20); }
 }
 
-function loop(t){ now=t; render(); requestAnimationFrame(loop); }
+function loop(t){ now=t; if(homeOn) renderHome(); else render(); requestAnimationFrame(loop); }
 
 // ================== Hộp thoại ==================
 function showOv(id){document.getElementById(id).classList.add('show');}
 function hideOv(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));}
 let pickLv=1;
-function openSettings(){ play('Button'); pickLv=level; updSet(); showOv('setOv'); }
+function openSettings(){ play('Button'); pickLv=level; updSet(); document.getElementById('setRow').style.display=''; document.querySelector('#setOv .lvsel').style.display=''; document.getElementById('setHome').style.display=''; showOv('setOv'); }
 function updSet(){
   document.getElementById('tMusic').src='assets/ui/t_music'+(bgmOn?1:0)+'.png';
   document.getElementById('tSound').src='assets/ui/t_sound'+(sfxOn?1:0)+'.png';
@@ -767,10 +898,13 @@ $('tMusic').onclick=()=>{bgmOn=!bgmOn;saveOpts();updSet();if(bgm){if(bgmOn)bgm.p
 $('tVib').onclick=()=>{vibOn=!vibOn;saveOpts();updSet();buzz(30);};
 $('lvPrev').onclick=()=>{pickLv=pickLv>1?pickLv-1:GS_LEVELS.length;updSet();};
 $('lvNext').onclick=()=>{pickLv=pickLv<GS_LEVELS.length?pickLv+1:1;updSet();};
-$('setClose').onclick=$('setX').onclick=()=>{play('Button'); if(pickLv!==level) startLevel(pickLv); else hideOv();};
-$('setRetry').onclick=()=>{play('Button'); startLevel(pickLv);};
-$('nextBtn').onclick=()=>{play('Button'); startLevel(level+1);};
-$('failRetry').onclick=()=>{play('Button'); startLevel(level);};
+$('setClose').onclick=$('setX').onclick=()=>{play('Button'); if(!homeOn&&pickLv!==level) playLevel(pickLv); else hideOv();};
+$('setRetry').onclick=()=>{play('Button'); playLevel(pickLv);};
+$('setHome').onclick=()=>{play('Button'); hideOv(); showHome();};
+$('nextBtn').onclick=()=>{play('Button'); claimWin(1); playLevel(level+1);};
+$('x3Btn').onclick=()=>{play('Button'); claimWin(3); hideOv(); showHome(true);};
+$('winHome').onclick=()=>{play('Button'); claimWin(1); hideOv(); showHome(true);};
+$('failRetry').onclick=()=>{play('Button'); playLevel(level);};
 $('failClose').onclick=()=>{play('Button'); hideOv(); ended=false;};   // đóng để tự hoàn tác
 $('failRope').onclick=()=>{hideOv(); ended=false; addRope();};
 
@@ -786,13 +920,164 @@ window.__gsAuto=function(){
 window.__gsDrag=()=>drag&&{p:drag.p,nodes:drag.nodes.map(n=>({x:n.x,y:n.y}))};
 window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c)),store:store.map(g=>g&&g.c),busy,ended,closing:cols.filter(c=>c.line.state!=='live').length});
 
+// ================== Kinh tế & màn Home ==================
+// Tham số theo GlobalSetting gốc (InitialGoldNum, InitialBeadNum, MaxPowerNum, FreePowerLevelCount, PowerAddInterval,
+// SuccessRewardGold, SuccessRewardBeanNormal/Hard, PowerCostCoin, PowerPurchaseNum). Giá trị gốc nằm ở cấu hình online,
+// nên dùng số mặc định lấy từ prefab (thưởng +10 xu, +50 hạt; nút x3 thưởng).
+const CFG={initGold:100, initBean:120, maxPower:5, freeLv:5, powerMs:30*60*1000, rwGold:10, rwBean:50, rwBeanHard:100, powCost:100, powBuy:5};
+let homeOn=false;
+const ECO=(()=>{ let e=null; try{e=JSON.parse(localStorage.getItem('gs_eco')||'null');}catch(_){}
+  return Object.assign({gold:CFG.initGold, bean:CFG.initBean, power:CFG.maxPower, pt:Date.now(), prog:1, best:0, pic:0, fill:0, done:[], deducted:false, pend:null}, e||{}); })();
+function saveEco(){ try{localStorage.setItem('gs_eco',JSON.stringify(ECO));}catch(_){} }
+function tickPower(){ // hồi 1 tim mỗi PowerAddInterval tới tối đa
+  const t=Date.now();
+  if(ECO.power>=CFG.maxPower){ ECO.pt=t; return; }
+  const k=Math.floor((t-ECO.pt)/CFG.powerMs); if(k>0){ ECO.power=Math.min(CFG.maxPower,ECO.power+k); ECO.pt+=k*CFG.powerMs; if(ECO.power>=CFG.maxPower) ECO.pt=t; saveEco(); }
+}
+function powerLeft(){ return CFG.powerMs-(Date.now()-ECO.pt); }
+function fmtT(ms){ ms=Math.max(0,ms); const m=Math.floor(ms/60000), s=Math.floor(ms/1000)%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'); }
+// vào màn: trừ 1 tim (trừ các màn đầu miễn phí); thắng thì hoàn lại → chỉ thua/bỏ dở mới mất tim
+function playLevel(n){
+  tickPower();
+  if(n>CFG.freeLv){
+    if(ECO.power<=0){ hideOv(); if(!homeOn) showHome(); openPower(); return; }
+    ECO.power--; if(ECO.power===CFG.maxPower-1) ECO.pt=Date.now(); ECO.deducted=true;
+  } else ECO.deducted=false;
+  saveEco(); hideHome(); hideOv(); startLevel(n);
+}
+function onWinEconomy(){
+  if(ECO.deducted){ ECO.power=Math.min(CFG.maxPower,ECO.power+1); ECO.deducted=false; }
+  ECO.prog=Math.max(ECO.prog,Math.min(GS_LEVELS.length,level+1)); ECO.best=Math.max(ECO.best,level);
+  ECO.pend={gold:CFG.rwGold, bean:HARD[level]?CFG.rwBeanHard:CFG.rwBean};
+  document.getElementById('rwCoin').textContent=ECO.pend.gold; document.getElementById('rwBean').textContent=ECO.pend.bean;
+  saveEco();
+}
+function claimWin(mult){ if(!ECO.pend) return; ECO.gold+=ECO.pend.gold*mult; ECO.bean+=ECO.pend.bean*mult; ECO.pend=null; saveEco(); }
+
+// ---- dữ liệu tranh ----
+const PA='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+const PICS=(window.GS_PICS||[]).map(str=>{ const cells=[]; str.split('|').forEach((g,gi)=>{ for(let i=0;i<g.length;i+=3) cells.push({x:PA.indexOf(g[i]),y:PA.indexOf(g[i+1]),c:PA.indexOf(g[i+2]),g:gi}); }); return cells; });
+const DOTS=[]; for(let i=0;i<28;i++){ const im=new Image(); im.src='assets/home/dots/'+i+'.png'; DOTS.push(im); }
+function drawPic(c2,k,n,size,faint){ // vẽ tranh k với n hạt đầu đã ghép
+  const cells=PICS[k], cs=size/30; c2.fillStyle='#efe2cd'; c2.fillRect(0,0,size,size);
+  if(faint){ c2.globalAlpha=0.16; for(const q of cells){ c2.fillStyle=GS_PAL[q.c]; c2.fillRect(q.x*cs,q.y*cs,cs,cs);} c2.globalAlpha=1;
+    c2.fillStyle='rgba(160,130,95,.28)'; for(let y=0;y<30;y++) for(let x=0;x<30;x++){ c2.beginPath(); c2.arc((x+.5)*cs,(y+.5)*cs,cs*.13,0,7); c2.fill(); } }
+  for(let i=0;i<n&&i<cells.length;i++){ const q=cells[i]; const im=DOTS[q.c];
+    if(im.complete&&im.naturalWidth&&cs>=8) c2.drawImage(im,q.x*cs,q.y*cs,cs,cs); else { c2.fillStyle=GS_PAL[q.c]; c2.fillRect(q.x*cs,q.y*cs,cs,cs);} }
+}
+
+// ---- màn Home ----
+const hb=document.getElementById('hb'), hbx=hb.getContext('2d'), hfx=document.getElementById('hfx'), hfxx=hfx.getContext('2d');
+let hFlash=[], hFly=[], hSpark=[], holdT=null, holdN=0, holdNext=0, boardDirty=true, toastT=null;
+window.__homeResize=()=>{ const r=Math.min(3,DPR*SC); hb.width=hb.height=Math.round(500*r); hfx.width=Math.round(750*r); hfx.height=Math.round(1334*r); boardDirty=true; };
+function showHome(fromWin){ homeOn=true; document.getElementById('home').classList.add('show'); ended=true; updHome(); boardDirty=true;
+  if(fromWin&&ECO.bean>0) setTimeout(()=>hToast('Giữ nút xanh để ghép hạt vào tranh!'),400); }
+function hideHome(){ homeOn=false; document.getElementById('home').classList.remove('show'); stopHold(); }
+function updHome(){
+  tickPower();
+  document.getElementById('hCoin').textContent=ECO.gold;
+  document.getElementById('hBean').textContent=ECO.bean;
+  document.getElementById('hHeart').textContent=ECO.power;
+  document.getElementById('hHeartT').textContent=ECO.power>=CFG.maxPower?'Đầy':fmtT(powerLeft());
+  document.getElementById('hLv').textContent='Màn '+ECO.prog;
+  const tot=PICS[ECO.pic]?PICS[ECO.pic].length:1;
+  document.getElementById('bTitle').textContent=ECO.pic>=PICS.length?'Đã ghép xong cả 16 tranh!':`Tranh ${ECO.pic+1}/${PICS.length} · ${Math.floor(ECO.fill*100/tot)}%`;
+}
+function hToast(t){ const el=document.getElementById('htoast'); el.textContent=t; el.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('show'),1800); }
+function cellPos(q){ return {x:375-250+(q.x+.5)*500/30, y:584-287+28+(q.y+.5)*500/30}; }
+function placeBead(){
+  const cells=PICS[ECO.pic]; if(!cells) { hToast('Bạn đã ghép xong tất cả tranh!'); stopHold(); return false; }
+  if(ECO.bean<=0){ hToast('Hết hạt rồi! Qua màn để nhận thêm hạt.'); const e=document.getElementById('enterBtn'); e.classList.remove('pulse'); void e.offsetWidth; e.classList.add('pulse'); play('Error',0.5); stopHold(); return false; }
+  const q=cells[ECO.fill]; ECO.bean--; ECO.fill++;
+  const to=cellPos(q); hFly.push({q,t0:now,dur:260,from:{x:375-80+(Math.random()-.5)*30,y:973-20},to,cx:375+(to.x-375)*0.3+(Math.random()-.5)*120,cy:Math.min(to.y,973)-160});
+  if(holdN%3===0) play('Putdown'+(holdN%2),0.35);
+  if(ECO.fill>=cells.length){ stopHold(); setTimeout(picDone,420); }
+  saveEco(); updHome(); return true;
+}
+function picDone(){
+  const k=ECO.pic; if(!ECO.done.includes(k)) ECO.done.push(k); ECO.pic++; ECO.fill=0; saveEco(); updHome(); boardDirty=true;
+  play('Win'); for(let i=0;i<14;i++) hSpark.push({x:375+(Math.random()-.5)*480,y:584+(Math.random()-.5)*480,t0:now+i*40,dur:700});
+  const dc=document.getElementById('doneCv').getContext('2d'); drawPic(dc,k,900,300,false);
+  document.getElementById('doneTxt').textContent=`Bạn đã ghép xong tranh ${k+1}/${PICS.length}!`+(ECO.pic<PICS.length?' Tranh mới đã mở khoá.':'');
+  setTimeout(()=>showOv('doneOv'),500);
+}
+function holdStep(){ let k=0; while(holdT!=null&&now>=holdNext&&k<6){ k++; if(!placeBead()) return; holdN++; holdNext=(holdNext||now)+Math.max(28,110-holdN*6); if(holdNext<now-200) holdNext=now; } }
+function startHold(){ if(holdT!=null) return; initAudio(); holdN=0; holdNext=0; holdT=1; document.getElementById('drawBtn').classList.add('down'); holdStep(); }
+function stopHold(){ holdT=null; document.getElementById('drawBtn').classList.remove('down'); }
+function renderHome(){
+  holdStep();
+  const r=hb.width/500;
+  if(boardDirty||hFly.length||hFlash.length){
+    boardDirty=false; hbx.setTransform(r,0,0,r,0,0);
+    // các hạt đang bay chưa tính vào tranh
+    drawPic(hbx,Math.min(ECO.pic,PICS.length-1),ECO.pic>=PICS.length?900:ECO.fill-hFly.length,500,ECO.pic<PICS.length);
+    // loé sáng khi hạt đáp (HomeDrawSweep: RiseTime 0.033s, FadeTime 0.367s)
+    for(let i=hFlash.length-1;i>=0;i--){ const f=hFlash[i], t=(now-f.t0)/400; if(t>=1){hFlash.splice(i,1);continue;}
+      const a=t<.08?t/.08:1-(t-.08)/.92; const cs=500/30; hbx.fillStyle=`rgba(255,255,230,${0.75*a})`; hbx.beginPath(); hbx.arc((f.q.x+.5)*cs,(f.q.y+.5)*cs,cs*(0.6+0.5*t),0,7); hbx.fill(); }
+  }
+  const R2=hfx.width/750; hfxx.setTransform(R2,0,0,R2,0,0); hfxx.clearRect(0,0,750,1334);
+  const cs=500/30;
+  for(let i=hFly.length-1;i>=0;i--){ const f=hFly[i]; let t=(now-f.t0)/f.dur;
+    if(t>=1){ hFly.splice(i,1); hFlash.push({q:f.q,t0:now}); boardDirty=true; continue; }
+    const e=t*t*(3-2*t), u=1-e, x=u*u*f.from.x+2*u*e*f.cx+e*e*f.to.x, y=u*u*f.from.y+2*u*e*f.cy+e*e*f.to.y, s=cs*(2.2-1.2*e);
+    const im=DOTS[f.q.c]; if(im.complete&&im.naturalWidth) hfxx.drawImage(im,x-s/2,y-s/2,s,s); }
+  for(let i=hSpark.length-1;i>=0;i--){ const p=hSpark[i], t=(now-p.t0)/p.dur; if(t<0) continue; if(t>=1){hSpark.splice(i,1);continue;}
+    const im=img('fx/shan.png'); if(im){ hfxx.globalAlpha=1-t; const s=60+60*t; hfxx.drawImage(im,p.x-s/2,p.y-s/2,s,s); hfxx.globalAlpha=1; } }
+  if(Math.floor(now/500)!==renderHome.sec){ renderHome.sec=Math.floor(now/500); updHome(); }
+}
+
+// ---- popup tác phẩm / xếp hạng / thể lực ----
+let wPage=0;
+function openWorks(){ play('Button'); wPage=Math.floor(Math.min(ECO.pic,PICS.length-1)/4); drawWorks(); showOv('worksOv'); }
+function drawWorks(){
+  const g=document.getElementById('worksGrid'); g.innerHTML='';
+  for(let k=wPage*4;k<wPage*4+4&&k<PICS.length;k++){
+    const tot=PICS[k].length, n=k<ECO.pic?tot:k===ECO.pic?ECO.fill:0, pct=Math.floor(n*100/tot), locked=k>ECO.pic;
+    const b=document.createElement('div'); b.className='box';
+    b.innerHTML=`<b>Tranh ${k+1}</b><canvas width="180" height="180"></canvas><div class="bar"><i style="width:${pct}%"></i></div><small>Hoàn thành: ${pct}%</small>`+(locked?'<div class="lock">🔒</div>':'');
+    g.appendChild(b); const c=b.querySelector('canvas').getContext('2d'); drawPic(c,k,locked?0:n,180,!locked);
+    if(locked) b.querySelector('canvas').style.opacity=.35;
+  }
+  document.getElementById('unlTxt').textContent=`Đã mở khoá: ${Math.min(ECO.pic+1,PICS.length)}/${PICS.length}`;
+  document.getElementById('pgTxt').textContent=`${wPage+1}/${Math.ceil(PICS.length/4)}`;
+}
+function openRank(){ play('Button');
+  const L=document.getElementById('rankList');
+  L.innerHTML=`<div class="rrow"><img src="assets/home/rank1.png"><img class="av" src="assets/home/tx.png"><span>Bạn</span>Màn ${ECO.best||0}</div>
+    <div class="rrow"><span style="text-align:center">Tranh đã ghép: ${ECO.done.length}/${PICS.length}</span></div>`;
+  showOv('rankOv'); }
+function openPower(){ play('Button'); updPower(); showOv('powOv'); }
+function updPower(){ tickPower(); document.getElementById('powNum').textContent=ECO.power;
+  const full=ECO.power>=CFG.maxPower; document.getElementById('powDes').textContent=full?'Thể lực đã đầy':'Thời gian hồi thể lực tiếp theo';
+  document.getElementById('powTime').textContent=full?'':fmtT(powerLeft()); }
+setInterval(()=>{ if(document.getElementById('powOv').classList.contains('show')) updPower(); },500);
+function bindHold(el){
+  el.addEventListener('pointerdown',e=>{ e.preventDefault(); try{ el.setPointerCapture(e.pointerId); }catch(_){} startHold(); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,stopHold));
+}
+bindHold($('drawBtn'));
+$('enterBtn').onclick=()=>{ initAudio(); play('Button'); playLevel(ECO.prog); };
+$('worksBtn').onclick=()=>{ initAudio(); openWorks(); };
+$('rankBtn').onclick=()=>{ initAudio(); openRank(); };
+$('prof').onclick=()=>{ initAudio(); play('Button'); pickLv=level; updSet(); document.getElementById('setRow').style.display='none'; document.querySelector('#setOv .lvsel').style.display='none'; $('setHome').style.display='none'; showOv('setOv'); };
+$('pHeart').onclick=()=>{ initAudio(); openPower(); };
+$('pCoin').onclick=()=>{ initAudio(); play('Button'); hToast('Qua màn để nhận thêm xu!'); };
+$('worksX').onclick=$('rankX').onclick=$('powX').onclick=()=>{ play('Button'); hideOv(); };
+$('pgL').onclick=()=>{ play('Button'); wPage=(wPage+3)%4; drawWorks(); };
+$('pgR').onclick=()=>{ play('Button'); wPage=(wPage+1)%4; drawWorks(); };
+$('doneOk').onclick=()=>{ play('Button'); hideOv(); };
+$('powBuy').onclick=()=>{ play('Button'); if(ECO.gold<CFG.powCost){ hideOv(); hToast('Không đủ xu!'); return; } ECO.gold-=CFG.powCost; ECO.power+=CFG.powBuy; saveEco(); updPower(); updHome(); };
+$('powAd').onclick=()=>{ play('Button'); ECO.power++; saveEco(); updPower(); updHome(); };
+// cài đặt mở trong màn chơi thì hiện đủ các nút
+const _openSettings=openSettings;
+
 // ================== Khởi động ==================
 resize();
 loadAll().then(()=>{
   document.getElementById('loading').style.display='none';
   let s=1; try{s=+localStorage.getItem('gs_level')||1;}catch(e){}
   const q=+(location.hash.slice(1)); if(q>0) s=q;
-  requestAnimationFrame(t=>{now=t;lastT=t;startLevel(s);requestAnimationFrame(loop);});
+  now=lastT=performance.now(); startLevel(s); if(!(q>0)) showHome(); requestAnimationFrame(loop);
 });
 })();
 </script>
