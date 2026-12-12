@@ -109,6 +109,15 @@
   .note{color:#8a5a2a;font-weight:700;font-size:min(3.6vw,15px);line-height:1.35;margin-top:3%;}
   .gb .ic{height:52%;vertical-align:middle;margin-right:3%;}
   .gb{white-space:nowrap;}
+  .gb.r{background-image:url(assets/ui/btn_red.png);text-shadow:0 2px 0 #8a1020,0 0 3px #8a1020;}
+  .gb .sub{display:block;font-size:.62em;margin-top:-2px;opacity:.95;}
+  .gb.two{line-height:1.05;padding-top:2px;}
+  .col{display:flex;flex-direction:column;gap:3%;width:100%;}
+  .warn{color:#d23a2a!important;font-weight:900;}
+  #failOv .card{margin-bottom:3%;padding:2%;}
+  #failOv .card p{margin-top:2px;}
+  #failOv .gb{height:min(13vw,56px);font-size:min(4.6vw,19px);}
+  #failOv .col{gap:6px;}
   #x3Btn,#powBuy,#powAd{font-size:min(4.8vw,20px);}
   .rw{display:flex;align-items:center;justify-content:center;gap:5%;width:100%;margin:3% 0 1%;}
   .rw div{display:flex;align-items:center;gap:6px;font-weight:900;font-size:min(7vw,30px);color:#fff;-webkit-text-stroke:5px #8a4b13;paint-order:stroke fill;}
@@ -180,10 +189,39 @@
 </div></div>
 
 <div class="ov" id="failOv"><div class="pp">
-  <div class="pt">Thêm dây?</div><b class="x" id="failClose"></b>
+  <div class="pt">Hết nước đi!</div>
   <div class="pc">
-    <div class="card"><img class="big" src="assets/ui/rope.png" alt=""><div class="num">x1</div><p>Nhận thêm 1 dây trống,<br>màn này sẽ dễ thở hơn!</p></div>
-    <div class="row"><button class="gb g" id="failRetry">Thử lại</button><button class="gb y" id="failRope">Nhận</button></div>
+    <div class="card"><img class="big" src="assets/ui/rope.png" alt="" style="width:34%"><p>Bàn chơi hiện tại đã hết nước đi.</p><p class="warn" id="failWarn"></p></div>
+    <div class="col">
+      <div class="row"><button class="gb g two" id="failUndo"><img class="ic" src="assets/ui/video.png">Hồi sinh<span class="sub">Quay lại trước bế tắc</span></button><button class="gb g two" id="failRevive"><img class="ic" src="assets/ui/video.png">Hồi sinh<span class="sub" id="failRevTxt">Thêm 1 ô tạm</span></button></div>
+      <div class="row"><button class="gb y two" id="failRetry">Chơi lại<span class="sub" id="failCost">Thể lực -1</span></button></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="ov" id="confOv"><div class="pp">
+  <div class="pt" id="confTitle">Chơi lại</div><b class="x" id="confX"></b>
+  <div class="pc">
+    <div class="card"><div id="confHeart" style="position:relative;width:34%"><img src="assets/home/heart.png" style="width:100%"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:min(9vw,38px);color:#fff;-webkit-text-stroke:6px #b0162a;paint-order:stroke fill">-1</div></div>
+      <p id="confDes">Chơi lại sẽ tốn 1 thể lực.</p><p class="warn" id="confWarn"></p></div>
+    <div class="row"><button class="gb g" id="confNo">Ở lại</button><button class="gb y" id="confYes">Chơi lại</button></div>
+  </div>
+</div></div>
+
+<div class="ov" id="propOv"><div class="pp">
+  <div class="pt" id="propTitle">Thêm dây</div><b class="x" id="propX"></b>
+  <div class="pc">
+    <div class="card"><img class="big" id="propImg" src="assets/ui/rope.png" alt="" style="width:36%"><div class="num">x1</div><p id="propDes">Xem video nhận đạo cụ, màn này qua dễ hơn!</p></div>
+    <div class="row"><button class="gb y" id="propCoin"><img class="ic" src="assets/home/coin.png"><span id="propCost">50</span></button><button class="gb g" id="propAd"><img class="ic" src="assets/ui/video.png">Nhận</button></div>
+  </div>
+</div></div>
+
+<div class="ov" id="wsOv"><div class="pp">
+  <div class="pt">Chuỗi thắng</div>
+  <div class="pc">
+    <div class="card"><img class="big" src="assets/ui/streak.png" alt="" style="width:40%"><div class="num" id="wsNum">2 trận thắng liên tiếp</div>
+      <p>Thưởng: <b>+1 Gợi ý</b><br><small>Chỉ dùng trong màn này</small></p></div>
+    <div class="row"><button class="gb g" id="wsOk">Nhận</button></div>
   </div>
 </div></div>
 
@@ -192,10 +230,8 @@
   <div class="pc">
     <div class="card">
       <div class="tgs"><img id="tMusic" alt="Nhạc"><img id="tSound" alt="Âm thanh"><img id="tVib" alt="Rung"></div>
-      <div class="lvsel"><button id="lvPrev">‹</button><span id="lvLabel">Màn 1</span><button id="lvNext">›</button></div>
     </div>
-    <div class="row" id="setRow"><button class="gb g" id="setClose">Tiếp tục</button><button class="gb y" id="setRetry">Chơi lại</button></div>
-    <b class="hm" id="setHome"></b>
+    <div class="row" id="setRow"><button class="gb r" id="setHome">Về trang chủ</button><button class="gb y" id="setRetry">Chơi lại</button></div>
   </div>
 </div></div>
 
@@ -279,7 +315,7 @@ function startLevel(n){
   unlocked=Math.min(STORE_MAX,GS_STORAGE.def+(su||0)); // ô mở sẵn = mặc định + số cộng thêm của màn
   store=new Array(STORE_MAX).fill(null);
   flights=[]; flySet.clear(); fx=[]; drag=null; busy=0; history=[]; streak=0;
-  ropeLeft=1; hintLeft=1; hintShow=null; ended=false; storeUsed=false; toast=null;
+  ropeLeft=1; hintLeft=1; lvBonus=0; hintShow=null; ended=false; storeUsed=false; toast=null;
   tipShown = false;
   layoutCols(true);
   cols.forEach((c,i)=>{c.app=now+i*45; c.drop=true;});
@@ -460,9 +496,9 @@ function updateTip(){
 }
 function checkStuck(){
   if(ended||busy||drag) return;
-  if(!legalMoves().length){ ended=true; play('Fail'); setTimeout(()=>showOv('failOv'),500); document.getElementById('failRope').style.display=ropeLeft>0?'block':'none'; }
+  if(!legalMoves().length){ ended=true; play('Fail'); setTimeout(openFail,500); }
 }
-function win(){ ended=true; play('Win'); onWinEconomy(); document.getElementById('winTxt').textContent='Bạn đã hoàn thành màn '+level+'!'; for(let i=0;i<6;i++) setTimeout(()=>burst({x:120+Math.random()*510,y:300+Math.random()*500},200),i*120); setTimeout(()=>showOv('winOv'),900); }
+function win(){ ended=true; play('Win'); onWinEconomy(); document.getElementById('winTxt').textContent='Bạn đã hoàn thành màn '+level+'!'+(ECO.ws>=2?` · Chuỗi ${ECO.ws} thắng`:''); for(let i=0;i<6;i++) setTimeout(()=>burst({x:120+Math.random()*510,y:300+Math.random()*500},200),i*120); setTimeout(()=>showOv('winOv'),900); }
 
 // ---------- Solver cho gợi ý: best-first từ trạng thái hiện tại ----------
 function solveFirstMove(limit){
@@ -532,17 +568,17 @@ function moveScore(m){
 function doMove(m){ const ch=chainOf(m.src); commit(m.src,ch,ch.map((g,k)=>srcPos(m.src,k)),m.dst); }
 function useHint(){
   if(busy||ended||drag) return;
-  if(hintLeft<=0){ hintLeft++; play('Button'); return; }
+  if(hintCount()<=0){ openPropBuy('hint'); return; }
   const mv=legalMoves(); if(!mv.length){checkStuck();return;}
   let best=null; try{ best=solveFirstMove(25000); }catch(e){}
   if(!best){ mv.sort((p,q)=>moveScore(q)-moveScore(p)); best=mv[0]; }
-  hintLeft--; hintShow={m:best,t0:now}; play('Button');
+  spendProp('hint'); hintShow={m:best,t0:now}; play('Button');
 }
-function addRope(){
+function addRope(free){
   if(busy||drag) return;
-  if(ropeLeft<=0){ ropeLeft++; play('Button'); return; }
+  if(!free&&ECO.props.rope<=0){ openPropBuy('rope'); return; }
   snapshot();
-  ropeLeft--; const nc=newCol({id:uid++,pot:0,gems:[],state:'live',filled:0},true); nc.app=-9999; cols.push(nc); nc.x=DW+90; layoutCols(false,0,380); nc.mv.land=9;
+  if(!free) spendProp('rope'); const nc=newCol({id:uid++,pot:0,gems:[],state:'live',filled:0},true); nc.app=-9999; cols.push(nc); nc.x=DW+90; layoutCols(false,0,380); nc.mv.land=9;
   burst(()=>({x:nc.x,y:POT_Y}),170); play('ClearEnd');
 }
 
@@ -815,8 +851,8 @@ function render(){
 
   // ---- nút đạo cụ (khung btn_blue gốc) ----
   drawProp(196,111,111,'ui/undo.png',60,'Hoàn tác',20,{free:true});
-  drawProp(374,174,116,'ui/rope.png',84,'Thêm dây',24,ropeLeft>0?{n:ropeLeft}:{ad:true});
-  drawProp(552,111,111,'ui/hint.png',58,'Gợi ý',20,{n:hintLeft});
+  drawProp(374,174,116,'ui/rope.png',84,'Thêm dây',24,{n:ECO.props.rope});
+  drawProp(552,111,111,'ui/hint.png',58,'Gợi ý',20,{n:hintCount()});
 
   // ---- gem bay ----
   for(let i=flights.length-1;i>=0;i--){
@@ -892,28 +928,28 @@ function loop(t){ now=t; if(homeOn) renderHome(); else render(); requestAnimatio
 function showOv(id){document.getElementById(id).classList.add('show');}
 function hideOv(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('show'));}
 let pickLv=1;
-function openSettings(){ play('Button'); pickLv=level; updSet(); document.getElementById('setRow').style.display=''; document.querySelector('#setOv .lvsel').style.display=''; document.getElementById('setHome').style.display=''; showOv('setOv'); }
+function openSettings(){ play('Button'); updSet(); document.getElementById('setRow').style.display=''; showOv('setOv'); }
 function updSet(){
   document.getElementById('tMusic').src='assets/ui/t_music'+(bgmOn?1:0)+'.png';
   document.getElementById('tSound').src='assets/ui/t_sound'+(sfxOn?1:0)+'.png';
   document.getElementById('tVib').src='assets/ui/t_vib'+(vibOn?1:0)+'.png';
-  document.getElementById('lvLabel').textContent='Màn '+pickLv+' / '+GS_LEVELS.length;
 }
 const $=id=>document.getElementById(id);
 $('tSound').onclick=()=>{sfxOn=!sfxOn;saveOpts();updSet();play('Button');};
 $('tMusic').onclick=()=>{bgmOn=!bgmOn;saveOpts();updSet();if(bgm){if(bgmOn)bgm.play().catch(()=>{});else bgm.pause();}};
 $('tVib').onclick=()=>{vibOn=!vibOn;saveOpts();updSet();buzz(30);};
-$('lvPrev').onclick=()=>{pickLv=pickLv>1?pickLv-1:GS_LEVELS.length;updSet();};
-$('lvNext').onclick=()=>{pickLv=pickLv<GS_LEVELS.length?pickLv+1:1;updSet();};
-$('setClose').onclick=$('setX').onclick=()=>{play('Button'); if(!homeOn&&pickLv!==level) playLevel(pickLv); else hideOv();};
-$('setRetry').onclick=()=>{play('Button'); playLevel(pickLv);};
-$('setHome').onclick=()=>{play('Button'); hideOv(); showHome();};
+$('setX').onclick=()=>{play('Button'); hideOv();};
+$('setRetry').onclick=()=>{play('Button'); openConfirm('restart');};
+$('setHome').onclick=()=>{play('Button'); openConfirm('home');};
 $('nextBtn').onclick=()=>{play('Button'); claimWin(1); playLevel(level+1);};
 $('x3Btn').onclick=()=>{play('Button'); claimWin(3); hideOv(); showHome(true);};
 $('winHome').onclick=()=>{play('Button'); claimWin(1); hideOv(); showHome(true);};
-$('failRetry').onclick=()=>{play('Button'); playLevel(level);};
-$('failClose').onclick=()=>{play('Button'); hideOv(); ended=false;};   // đóng để tự hoàn tác
-$('failRope').onclick=()=>{hideOv(); ended=false; addRope();};
+$('failRetry').onclick=()=>{play('Button'); ECO.ws=0; saveEco(); playLevel(level);};
+$('failUndo').onclick=()=>{play('Button'); hideOv(); ended=false; // quay lại tới khi có lối đi (tối đa 5 bước)
+  for(let i=0;i<5&&history.length;i++){ undo(); if(legalMoves().length>1) break; } setTimeout(checkStuck,300);};
+$('failRevive').onclick=()=>{ play('Button'); hideOv(); ended=false;
+  if(unlocked<STORE_MAX){ snapshot(); const si=unlocked; unlocked++; play('ClearEnd'); burst(slotPos(si),150); } else addRope(true);
+  setTimeout(checkStuck,500); };
 
 // Công cụ kiểm thử: window.__gsAuto() tự chơi theo solver
 window.__gsAuto=function(){
@@ -924,6 +960,7 @@ window.__gsAuto=function(){
     doMove(m); setTimeout(step,450);
   }; step();
 };
+window.__gsFail=()=>{ended=true;openFail();};
 window.__gsDrag=()=>drag&&{p:drag.p,nodes:drag.nodes.map(n=>({x:n.x,y:n.y}))};
 window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c)),store:store.map(g=>g&&g.c),busy,ended,closing:cols.filter(c=>c.line.state!=='live').length});
 
@@ -931,10 +968,13 @@ window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c))
 // Tham số theo GlobalSetting gốc (InitialGoldNum, InitialBeadNum, MaxPowerNum, FreePowerLevelCount, PowerAddInterval,
 // SuccessRewardGold, SuccessRewardBeanNormal/Hard, PowerCostCoin, PowerPurchaseNum). Giá trị gốc nằm ở cấu hình online,
 // nên dùng số mặc định lấy từ prefab (thưởng +10 xu, +50 hạt; nút x3 thưởng).
-const CFG={initGold:100, initBean:120, maxPower:5, freeLv:5, powerMs:30*60*1000, rwGold:10, rwBean:50, rwBeanHard:100, powCost:100, powBuy:5};
+const CFG={propCost:50, initGold:100, initBean:120, maxPower:5, freeLv:5, powerMs:30*60*1000, rwGold:10, rwBean:50, rwBeanHard:100, powCost:100, powBuy:5};
 let homeOn=false;
 const ECO=(()=>{ let e=null; try{e=JSON.parse(localStorage.getItem('gs_eco')||'null');}catch(_){}
-  return Object.assign({gold:CFG.initGold, bean:CFG.initBean, power:CFG.maxPower, pt:Date.now(), prog:1, best:0, pic:0, fill:0, done:[], deducted:false, pend:null}, e||{}); })();
+  return Object.assign({gold:CFG.initGold, bean:CFG.initBean, power:CFG.maxPower, pt:Date.now(), prog:1, best:0, pic:0, fill:0, done:[], deducted:false, pend:null, props:{rope:1,hint:1}, ws:0}, e||{}); })();
+let lvBonus=0; // gợi ý thưởng chuỗi thắng, chỉ dùng trong màn hiện tại
+function hintCount(){ return ECO.props.hint+lvBonus; }
+function spendProp(k){ if(k==='hint'&&lvBonus>0) lvBonus--; else ECO.props[k]=Math.max(0,ECO.props[k]-1); saveEco(); }
 function saveEco(){ try{localStorage.setItem('gs_eco',JSON.stringify(ECO));}catch(_){} }
 function tickPower(){ // hồi 1 tim mỗi PowerAddInterval tới tối đa
   const t=Date.now();
@@ -951,10 +991,42 @@ function playLevel(n){
     ECO.power--; if(ECO.power===CFG.maxPower-1) ECO.pt=Date.now(); ECO.deducted=true;
   } else ECO.deducted=false;
   saveEco(); hideHome(); hideOv(); startLevel(n);
+  // chuỗi thắng (WinStreakUI): từ 2 trận thắng liên tiếp tặng 1 gợi ý chỉ dùng trong màn này
+  if(ECO.ws>=2){ lvBonus=1; document.getElementById('wsNum').textContent=ECO.ws+' trận thắng liên tiếp'; setTimeout(()=>{ if(!homeOn) showOv('wsOv'); },700); }
+}
+function streakWarn(){ return ECO.ws>0?`Chuỗi ${ECO.ws} trận thắng sẽ bị mất!`:''; }
+function openFail(){
+  document.getElementById('failWarn').textContent=streakWarn();
+  document.getElementById('failCost').textContent=level>CFG.freeLv?'Thể lực -1':'Miễn phí';
+  document.getElementById('failUndo').style.display=history.length?'':'none';
+  document.getElementById('failRevTxt').textContent=unlocked<STORE_MAX?'Thêm 1 ô tạm':'Thêm 1 dây';
+  showOv('failOv');
+}
+let confKind='';
+function openConfirm(kind){
+  confKind=kind; const paid=level>CFG.freeLv;
+  document.getElementById('confTitle').textContent=kind==='restart'?'Chơi lại':'Rời màn chơi';
+  document.getElementById('confYes').textContent=kind==='restart'?'Chơi lại':'Rời đi';
+  document.getElementById('confYes').className='gb '+(kind==='restart'?'y':'r');
+  document.getElementById('confHeart').style.display=(kind==='restart'?paid:ECO.deducted)?'':'none';
+  document.getElementById('confDes').textContent=kind==='restart'?(paid?'Chơi lại màn này sẽ tốn 1 thể lực.':'Chơi lại màn này từ đầu?')
+    :(ECO.deducted?'Rời màn bây giờ sẽ mất 1 thể lực đã dùng.':'Tiến độ màn này sẽ không được lưu.');
+  document.getElementById('confWarn').textContent=streakWarn();
+  hideOv(); showOv('confOv');
+}
+let propKind='rope';
+function openPropBuy(k){
+  propKind=k; play('Button');
+  document.getElementById('propTitle').textContent=k==='rope'?'Thêm dây':'Gợi ý';
+  document.getElementById('propImg').src='assets/ui/'+(k==='rope'?'rope':'hint')+'.png';
+  document.getElementById('propDes').textContent=k==='rope'?'Thêm 1 dây trống, màn này qua dễ hơn!':'Gợi ý nước đi tốt nhất cho bạn!';
+  document.getElementById('propCost').textContent=CFG.propCost;
+  showOv('propOv');
 }
 function onWinEconomy(){
   if(ECO.deducted){ ECO.power=Math.min(CFG.maxPower,ECO.power+1); ECO.deducted=false; }
   ECO.prog=Math.max(ECO.prog,Math.min(GS_LEVELS.length,level+1)); ECO.best=Math.max(ECO.best,level);
+  ECO.ws=(ECO.ws||0)+1;
   ECO.pend={gold:CFG.rwGold, bean:HARD[level]?CFG.rwBeanHard:CFG.rwBean};
   document.getElementById('rwCoin').textContent=ECO.pend.gold; document.getElementById('rwBean').textContent=ECO.pend.bean;
   saveEco();
@@ -1066,13 +1138,21 @@ bindHold($('drawBtn'));
 $('enterBtn').onclick=()=>{ initAudio(); play('Button'); playLevel(ECO.prog); };
 $('worksBtn').onclick=()=>{ initAudio(); openWorks(); };
 $('rankBtn').onclick=()=>{ initAudio(); openRank(); };
-$('prof').onclick=()=>{ initAudio(); play('Button'); pickLv=level; updSet(); document.getElementById('setRow').style.display='none'; document.querySelector('#setOv .lvsel').style.display='none'; $('setHome').style.display='none'; showOv('setOv'); };
+$('prof').onclick=()=>{ initAudio(); play('Button'); updSet(); document.getElementById('setRow').style.display='none'; showOv('setOv'); };
 $('pHeart').onclick=()=>{ initAudio(); openPower(); };
 $('pCoin').onclick=()=>{ initAudio(); play('Button'); hToast('Qua màn để nhận thêm xu!'); };
 $('worksX').onclick=$('rankX').onclick=$('powX').onclick=()=>{ play('Button'); hideOv(); };
 $('pgL').onclick=()=>{ play('Button'); wPage=(wPage+3)%4; drawWorks(); };
 $('pgR').onclick=()=>{ play('Button'); wPage=(wPage+1)%4; drawWorks(); };
 $('doneOk').onclick=()=>{ play('Button'); hideOv(); };
+$('confX').onclick=$('confNo').onclick=()=>{ play('Button'); hideOv(); };
+$('confYes').onclick=()=>{ play('Button'); ECO.ws=0;
+  if(confKind==='restart'){ saveEco(); playLevel(level); }
+  else { ECO.deducted=false; saveEco(); hideOv(); showHome(); } };
+$('propX').onclick=()=>{ play('Button'); hideOv(); };
+$('propCoin').onclick=()=>{ play('Button'); if(ECO.gold<CFG.propCost){ hideOv(); showToast('Không đủ xu!'); return; } ECO.gold-=CFG.propCost; ECO.props[propKind]++; saveEco(); hideOv(); };
+$('propAd').onclick=()=>{ play('Button'); ECO.props[propKind]++; saveEco(); hideOv(); };
+$('wsOk').onclick=()=>{ play('Button'); hideOv(); };
 $('powBuy').onclick=()=>{ play('Button'); if(ECO.gold<CFG.powCost){ hideOv(); hToast('Không đủ xu!'); return; } ECO.gold-=CFG.powCost; ECO.power+=CFG.powBuy; saveEco(); updPower(); updHome(); };
 $('powAd').onclick=()=>{ play('Button'); ECO.power++; saveEco(); updPower(); updHome(); };
 // cài đặt mở trong màn chơi thì hiện đủ các nút
