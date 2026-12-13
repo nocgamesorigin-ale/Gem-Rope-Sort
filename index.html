@@ -236,6 +236,7 @@
 </div></div>
 
 <script src="levels.js"></script>
+<script src="variants.js"></script>
 <script src="pictures.js"></script>
 <script>
 (function(){
@@ -308,12 +309,16 @@ function lineFromData(d){
 }
 function newCol(line,slide){return {line,x:0,tx:0,app:slide?now:-9999,sw:null,fade:0,slide:!!slide};}
 
+const lastVar={};
 function startLevel(n){
   level=((n-1)%GS_LEVELS.length)+1;
   try{localStorage.setItem('gs_level',level);}catch(e){}
   const d=GS_LEVELS[level-1];
   LV={S:d[0],cap:d[1]};
-  const lines=d[2].map(lineFromData);
+  // bố cục gốc, màu gem xáo ngẫu nhiên: bốc 1 trong các biến thể đã được bộ giải chứng minh thắng được (khác lần trước)
+  const vs=window.GS_VARIANTS&&GS_VARIANTS[level-1]; let src=d[2];
+  if(vs&&vs.length){ let k=(Math.random()*vs.length)|0; if(vs.length>1&&k===lastVar[level]) k=(k+1)%vs.length; lastVar[level]=k; src=vs[k]; }
+  const lines=src.map(lineFromData);
   lines.forEach(l=>{ if(l.linkIdx!=null){ l.link=lines[l.linkIdx].id; delete l.linkIdx; } });
   cols=lines.slice(0,LV.S).map(l=>newCol(l,false));
   queue=lines.slice(LV.S);
@@ -361,6 +366,7 @@ function gemXY(c,i){
 
 // ================== Luật chơi ==================
 function isLive(c){return c&&cols.includes(c)&&c.line&&c.line.state==='live';}
+function isComplete(L){return L.pot&&L.gems.length===LV.cap&&L.gems.every(g=>g.c===L.pot);}
 function canUse(c){return isLive(c)&&!c.line.lock;}
 function colOfLine(id){return cols.find(c=>c.line&&c.line.id===id);}
 function freeSlots(){let n=0; for(let i=0;i<unlocked;i++) if(!store[i]) n++; return n;}
@@ -422,7 +428,7 @@ function commit(src,chain,froms,dst){
         if(connect&&c.line.gems[base-1]&&c.line.gems[base-1].c===chain[0].c){ flashes.set(c.line.gems[base-1],now); flashes.set(chain[0],now); const q=gemXY(c,base); sparkle(q.x,q.y-gemSpacing()/2,5); play('Putup1',0.5); }
         }:null}));
   } else {
-    const order=[dst.si]; for(let i=0;i<unlocked;i++) if(i!==dst.si&&!store[i]) order.push(i);
+    const order=store[dst.si]?[]:[dst.si]; for(let i=0;i<unlocked;i++) if(i!==dst.si&&!store[i]) order.push(i);
     chain.forEach((g,k)=>{ const si=order[k]; store[si]=g; if(g.h){ g.h=false; setTimeout(()=>revealFx(slotPos(si)),230+k*30); } fly(g,froms[k],slotPos(si),k*30,230,{ease:'back'}); });
     storeUsed=true; tipShown=false;
   }
@@ -508,7 +514,7 @@ function unlockLine(c){
   const L=c.line; L.lock=null; L.unT=now; play('ClearEnd',0.8); buzz(15);
   const y=(gemFirstY()+knotY())/2; burst({x:c.x,y},200); sparkle(c.x,y,8);
   revealExposed(c,350);
-  setTimeout(()=>{ updateTip(); },400);
+  setTimeout(()=>{ if(!busy&&!drag) afterMove(); else updateTip(); },400);   // dây vừa mở mà đã đủ màu thì khử luôn
 }
 // lật gem ẩn khi nó thành viên dưới cùng của dây
 function revealExposed(c,delay){
@@ -651,7 +657,7 @@ function shakeX(c){const t=shakes[c&&c.line?c.line.id:c]; if(t==null) return 0; 
 function startDrag(src,p){
   const chain=chainOf(src); if(!chain.length||chain.some(g=>flySet.has(g))) return false;
   const nodes=chain.map((g,k)=>{const q=srcPos(src,k); return {x:q.x,y:q.y,px:q.x,py:q.y};}); nodes[0].px=nodes[0].x; 
-  if(src.t==='col'&&!canUse(src.c)) return false;
+  if(src.t==='col'&&(!canUse(src.c)||isComplete(src.c.line)||src.c.line.gems.some(g=>flySet.has(g)))) return false;
   drag={src,chain,nodes,p,sx:p.x,off:{x:nodes[0].x-p.x,y:nodes[0].y-p.y},hover:null,t0:now,acc:0,th:nodes.map(()=>0),om:nodes.map(()=>0),hx:nodes[0].x,hv:0,ha:0,hvs:0};
   if(src.t==='col') kick(src.c,7);
   hintShow=null; play('Putup'+(Math.random()<.5?0:1),0.8); buzz(8);
@@ -668,6 +674,8 @@ function endDrag(){
   if(h&&!(h.t==='col'&&d.src.t==='col'&&h.c===d.src.c)&&!(h.t==='slot'&&d.src.t==='slot')){
     why=h.t==='col'?checkCol(d.chain,h.c,d.src.t==='col'?d.src.c:null):checkStore(d.chain);
   }
+  const srcOk=d.src.t==='col'?(isLive(d.src.c)&&d.chain.every((g,k)=>d.src.c.line.gems[d.src.i+k]===g)):store[d.src.si]===d.chain[0];
+  if(!srcOk) return;   // dây nguồn đã bị khử/đổi trong lúc kéo: bỏ chuỗi đang kéo, không nhân đôi gem
   if(!why){ commit(d.src,d.chain,froms,h); return; }
   // trả về chỗ cũ
   d.chain.forEach((g,k)=>fly(g,froms[k],()=>srcPos(d.src,k),k*18,240,{ease:'out'}));
@@ -1042,7 +1050,7 @@ window.__gsAuto=function(){
     doMove(m); setTimeout(step,450);
   }; step();
 };
-window.__gsI=()=>({cols,queue,store,legalMoves,doMove,checkCol,afterMove,newGem,get progress(){return progress;}});
+window.__gsI=()=>({cols,queue,store,legalMoves,doMove,checkCol,afterMove,newGem,get progress(){return progress;},get total(){return total;},get busy(){return busy;},get flying(){return flights.length;},get ended(){return ended;},get variant(){return lastVar[level];},get unlocked(){return unlocked;}});
 window.__gsFail=()=>{ended=true;openFail();};
 window.__gsDrag=()=>drag&&{p:drag.p,nodes:drag.nodes.map(n=>({x:n.x,y:n.y}))};
 window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c)),store:store.map(g=>g&&g.c),busy,ended,closing:cols.filter(c=>c.line.state!=='live').length});
