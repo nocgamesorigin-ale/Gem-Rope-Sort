@@ -334,6 +334,44 @@ function startLevel(n){
   cols.forEach((c,i)=>{c.app=now+i*45; c.drop=true;});
   hideOv();
   if(HARD[level]) hardBanner(HARD[level]);
+  guide=null; const lv0=level; setTimeout(()=>{ if(level===lv0&&!ended) maybeGuide(); },HARD[level]?2700:1000);
+}
+
+// ---- hướng dẫn lần đầu gặp mỗi loại blocker (gốc: LockWithCount/LockWithID/LinkWith GuideLevel, GuideMask + GuideHand) ----
+let guide=null;
+const GUIDE_TXT={hid:['Viên "?" chưa rõ màu.','Chuyển viên bên dưới đi, nó sẽ tự lộ màu.'],
+  cnt:['Dây này bị mây khoá.','Hoàn thành đủ số rương ghi trên khoá để mở.'],
+  col:['Dây này bị mây khoá.','Hoàn thành rương có màu như trên khoá để mở.'],
+  link:['Hai rương này được nối với nhau.','Phải xếp đầy cả hai thì mới cùng đóng nắp.']};
+const GUIDE_LV={}; GS_LEVELS.forEach((d,i)=>d[2].forEach(l=>{
+  const ts=[]; if(l[1].some(x=>x>10)) ts.push('hid'); if(l[2]===1) ts.push('cnt'); if(l[2]===2) ts.push('col'); if(l[2]===3) ts.push('link');
+  ts.forEach(t=>{ if(GUIDE_LV[t]==null) GUIDE_LV[t]=i+1; }); }));
+function maybeGuide(){
+  let seen={}; try{ seen=JSON.parse(localStorage.getItem('gs_guide')||'{}'); }catch(e){}
+  for(const t of ['link','cnt','col','hid']){
+    if(GUIDE_LV[t]!==level||seen[t]) continue;
+    const cs=cols.filter(c=>{ const L=c.line; return t==='hid'?L.gems.some(g=>g.h):t==='cnt'?L.lock&&L.lock.t==='n':t==='col'?L.lock&&L.lock.t==='c':!!L.link; });
+    if(!cs.length) continue;
+    seen[t]=1; try{ localStorage.setItem('gs_guide',JSON.stringify(seen)); }catch(e){}
+    guide={t,cols:t==='link'?cs.slice(0,2):cs.slice(0,1),t0:now}; play('Button',0.6); return;
+  }
+}
+function drawGuide(){
+  if(!guide) return; const a=Math.min(1,(now-guide.t0)/250), cs=guide.cols.filter(c=>cols.includes(c)); if(!cs.length){ guide=null; return; }
+  const w=Math.min(120,colStep()+6), top=SHELF_TOP-118, bot=knotY()+34;
+  ctx.save(); ctx.globalAlpha=a*0.74; ctx.fillStyle='#050a1e'; ctx.beginPath(); ctx.rect(-600,-600,DW+1200,DH+1200);
+  cs.forEach(c=>ctx.rect(c.x-w/2,top,w,bot-top)); ctx.fill('evenodd');
+  ctx.globalAlpha=a*(0.55+0.35*Math.sin(now/220)); ctx.strokeStyle='#ffe066'; ctx.lineWidth=4;
+  cs.forEach(c=>{ roundRect(c.x-w/2+2,top+2,w-4,bot-top-4,18); ctx.stroke(); }); ctx.restore();
+  // khung chữ giống toast gốc + bàn tay chỉ
+  const [l1,l2]=GUIDE_TXT[guide.t], y=TOAST_Y+4;
+  ctx.save(); ctx.globalAlpha=a; ctx.font='900 25px "Arial Rounded MT Bold","Nunito","Segoe UI",Arial,sans-serif';
+  const pw=Math.max(ctx.measureText(l1).width,ctx.measureText(l2).width)+80;
+  ctx.fillStyle='#4f86e6'; roundRect(DW/2-pw/2,y-56,pw,140,24); ctx.fill(); ctx.fillStyle='#fdf6e7'; roundRect(DW/2-pw/2+4,y-52,pw-8,132,21); ctx.fill();
+  txt(l1,DW/2,y-22,25,'#c2461f'); txt(l2,DW/2,y+14,22,'#7a4a2a');
+  txt('Chạm để tiếp tục',DW/2,y+52,18,'rgba(79,134,230,'+(0.6+0.35*Math.sin(now/300))+')');
+  const c=cs[0], hy=(gemFirstY()+knotY())/2+Math.sin(now/260)*10;
+  drawImgC('ui/hand.png',c.x+44,hy+40,80); ctx.restore();
 }
 
 // ================== Bố cục ==================
@@ -390,17 +428,20 @@ const REASON={full:'Sợi dây này đã không chứa thêm được nữa.',co
 
 function snapshot(){
   if(cols.some(c=>c.line.state==='closing'||c.line.state==='lid')) return; // đang khử dây: giữ mốc hoàn tác trước đó cho nhất quán
-  const sv=l=>({id:l.id,pot:l.pot,gems:l.gems,lock:l.lock,link:l.link,st:l.state==='wait'?'wait':'live'});
+  const sv=l=>({id:l.id,pot:l.pot,gems:l.gems,lock:l.lock,link:l.link,extra:l.extra,st:l.state==='wait'?'wait':'live'});
   history.push(JSON.stringify({cols:cols.map(c=>sv(c.line)),
     queue:queue.map(sv),store,progress,unlocked,ropeLeft}));
   if(history.length>300) history.shift();
 }
 function undo(){
   if(busy||drag||!history.length||ended) return;
-  const s=JSON.parse(history.pop());
+  const s=JSON.parse(history.pop()), cur=cols.map(c=>c.line);
   cols=s.cols.map(l=>newCol({...l,state:l.st||'live',filled:0},false));
   queue=s.queue.map(l=>({...l,state:'live',filled:0}));
-  store=s.store; progress=s.progress; shownProg=progress; unlocked=s.unlocked; hintShow=null; streak=0;
+  // đạo cụ đã dùng (dây thêm, ô tạm mở bằng quảng cáo) không bị thu hồi khi hoàn tác
+  const extras=cur.filter(L=>L.extra&&!cols.some(c=>c.line.id===L.id));
+  extras.forEach(L=>cols.push(newCol({id:L.id,pot:0,gems:[],state:'live',filled:0,extra:true},false)));
+  store=s.store; progress=s.progress; shownProg=progress; unlocked=Math.max(unlocked,s.unlocked); hintShow=null; streak=0;
   layoutCols(true); play('Button',0.7);
 }
 
@@ -549,54 +590,87 @@ function win(){ ended=true; play('Win'); onWinEconomy(); document.getElementById
 function solveFirstMove(limit){
   const cap=LV.cap;
   const enc=g=>g.h?g.c+10:g.c;
-  const live=cols.filter(c=>c.line&&c.line.state==='live'&&!c.line.lock);
-  const vis0=live.map(c=>[c.line.pot,c.line.gems.map(enc)]);
-  const q0=queue.map(l=>[l.pot,l.gems.map(enc)]);
+  // mỗi dây: [rương, gem, loại khoá (0 không,1 đếm,2 theo màu), tham số khoá, id, id dây nối]
+  const mk=L=>{const k=L.lock?(L.lock.t==='n'?[1,L.lock.n]:[2,L.lock.c]):[0,0]; return [L.pot,L.gems.map(enc),k[0],k[1],L.id,L.link||0];};
+  const live=cols.filter(c=>c.line&&(c.line.state==='live'||c.line.state==='wait'));
+  const vis0=live.map(c=>mk(c.line));
+  const q0=queue.map(mk);
   const st0=[]; for(let i=0;i<unlocked;i++) if(store[i]) st0.push(store[i].c);
-  const nst=unlocked, need=total-progress-cols.filter(c=>c.line&&(c.line.state!=='live'||(c.line.lock&&c.line.pot))).length;
+  const nst=unlocked, need=total-progress-cols.filter(c=>c.line&&c.line.state!=='live'&&c.line.state!=='wait').length;
   const runOf=g=>{const e=g[g.length-1]; if(e>10) return 1; let n=1; for(let i=g.length-2;i>=0&&g[i]===e;i--) n++; return n;};
+  const full=v=>v[0]&&v[1].length===cap&&v[1].every(x=>x%10===v[0]);
+  const w1=(x,g)=>{const y=x.slice(); y[1]=g; return y;};
+  // giống game: dây xong -> mở khoá các dây đang hiện -> dây mới từ hàng chờ vào; dây nối chỉ khử khi cả hai cùng đủ
   function settle(s){
     let ch=true;
-    for(const v of s.v){ if(v&&v[1].length&&v[1][v[1].length-1]>10){ v[1]=v[1].slice(); v[1][v[1].length-1]-=10; } }
-    while(ch){ch=false; for(let i=0;i<s.v.length;i++){const v=s.v[i];
-      if(v&&v[0]&&v[1].length===cap&&v[1].every(x=>x%10===v[0])){s.p++; s.v[i]=s.q<q0.length?q0[s.q]:null; s.q++; ch=true;}}}
+    while(ch){ ch=false;
+      for(let i=0;i<s.v.length;i++){ const v=s.v[i]; if(v&&!v[2]&&v[1].length&&v[1][v[1].length-1]>10){ const g=v[1].slice(); g[g.length-1]-=10; s.v[i]=w1(v,g); } }
+      for(let i=0;i<s.v.length;i++){ const v=s.v[i];
+        if(!v||v[2]||!full(v)) continue;
+        const idx=[i];
+        if(v[5]){ const j=s.v.findIndex(w=>w&&w[4]===v[5]); if(j<0||s.v[j][2]||!full(s.v[j])) continue; idx.push(j); }
+        for(const k of idx){ const p=s.v[k][0]; s.v[k]=null; s.p++;
+          s.v=s.v.map(w=>{ if(!w||!w[2]) return w; if(w[2]===1){ const y=w.slice(); y[3]--; if(y[3]<=0) y[2]=0; return y; } if(w[3]===p){ const y=w.slice(); y[2]=0; return y; } return w; }); }
+        for(const k of idx){ s.v[k]=s.q<q0.length?q0[s.q]:null; s.q++; }
+        ch=true; break; }
+    }
     return s;
   }
-  const key=s=>JSON.stringify([s.v,s.q,s.st.slice().sort()]);
-  const hh=s=>{let bad=0; for(const v of s.v){if(!v) continue; let k=0; while(k<v[1].length&&v[1][k]===v[0]) k++; bad+=v[1].length-k;} return -s.p*50+bad+s.st.length*2;};
-  const start=settle({v:vis0.map(v=>v&&[v[0],v[1].slice()]),q:0,st:st0,p:0,first:null});
-  const heap=[]; const push=s=>{s.f=hh(s)+(s.d||0)*0.7; heap.push(s); let i=heap.length-1; while(i>0){const p=(i-1)>>1; if(heap[p].f<=heap[i].f) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p;}};
-  const pop=()=>{const top=heap[0],last=heap.pop(); if(heap.length){heap[0]=last; let i=0; for(;;){let l=2*i+1,r=l+1,m=i; if(l<heap.length&&heap[l].f<heap[m].f) m=l; if(r<heap.length&&heap[r].f<heap[m].f) m=r; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m;}} return top;};
-  const seen=new Set([key(start)]); push(start); let n=0;
-  while(heap.length&&n<limit){
-    const s=pop(); n++;
-    if(s.p>=need) return s.first?toMove(s.first,live):null;
-    const add=(ns,mv)=>{ns=settle(ns); ns.first=s.first||mv; ns.d=(s.d||0)+1; const k=key(ns); if(!seen.has(k)){seen.add(k); push(ns);}};
-    for(let a=0;a<s.v.length;a++){
-      const A=s.v[a]; if(!A||!A[1].length) continue;
-      const g=A[1], e=g[g.length-1], r=runOf(g);
-      for(let b=0;b<s.v.length;b++){
-        if(b===a) continue; const B=s.v[b]; if(!B) continue;
-        const h=B[1], sp=cap-h.length; if(sp<=0) continue;
-        let k,mv;
-        if(e>10){ if(h.length) continue; k=1; mv=[e-10]; }
-        else { if(h.length&&h[h.length-1]!==e) continue; k=Math.min(r,sp); mv=new Array(k).fill(e); }
-        const v=s.v.map(x=>x&&[x[0],x[1]]); v[a]=[A[0],g.slice(0,g.length-k)]; v[b]=[B[0],h.concat(mv)];
-        add({v,q:s.q,st:s.st,p:s.p},{t:'LL',a,b,n:k});
-      }
+  const key=s=>JSON.stringify([s.v.map(v=>v?JSON.stringify(v):'').sort(),s.q,s.st.slice().sort()]);
+  const hh=s=>{let bad=0; for(const v of s.v){if(!v) continue; let k=0; while(v[0]&&k<v[1].length&&v[1][k]%10===v[0]) k++; bad+=v[1].length-k;} return -s.p*40+bad+s.st.length*2;};
+  const open=v=>v&&!v[2]&&!full(v);   // dây dùng được: không khoá, không phải dây đủ màu đang chờ dây nối
+  // giống bộ giải Python dùng kiểm chứng biến thể: thử chỉ dời khúc cùng màu trước, không ra thì cho kéo chuỗi nhiều màu
+  function search(mixed,limit){
+    const start=settle({v:vis0.map(v=>v.slice()),q:0,st:st0,p:0,first:null,d:0});
+    let cnt=0; const lt=(x,y)=>x.f<y.f||(x.f===y.f&&x.c<y.c);
+    const heap=[]; const push=s=>{s.f=hh(s)+s.d*0.6; s.c=cnt++; heap.push(s); let i=heap.length-1; while(i>0){const p=(i-1)>>1; if(!lt(heap[i],heap[p])) break; [heap[p],heap[i]]=[heap[i],heap[p]]; i=p;}};
+    const pop=()=>{const top=heap[0],last=heap.pop(); if(heap.length){heap[0]=last; let i=0; for(;;){let l=2*i+1,r=l+1,m=i; if(l<heap.length&&lt(heap[l],heap[m])) m=l; if(r<heap.length&&lt(heap[r],heap[m])) m=r; if(m===i) break; [heap[m],heap[i]]=[heap[i],heap[m]]; i=m;}} return top;};
+    const seen=new Set([key(start)]); push(start); let n=0;
+    while(heap.length&&n<limit){
+      const s=pop(); n++;
+      if(s.p>=need) return {first:s.first};
+      if((n&255)===0&&performance.now()-T0>TMAX) return null;   // không để nút Gợi ý làm đơ màn hình
+      const add=(ns,mv)=>{ns=settle(ns); ns.first=s.first||mv; ns.d=s.d+1; const k=key(ns); if(!seen.has(k)){seen.add(k); push(ns);}};
       const free=nst-s.st.length;
-      if(free>0){ const k=e>10?1:Math.min(r,free), ee=e>10?e-10:e;
-        const v=s.v.map(x=>x&&[x[0],x[1]]); v[a]=[A[0],g.slice(0,g.length-k)];
-        add({v,q:s.q,st:s.st.concat(new Array(k).fill(ee)),p:s.p},{t:'LS',a,n:k}); }
+      for(let a=0;a<s.v.length;a++){
+        const A=s.v[a]; if(!open(A)||!A[1].length) continue;
+        const g=A[1], e=g[g.length-1], r=runOf(g);
+        for(let b=0;b<s.v.length;b++){
+          if(b===a) continue; const B=s.v[b]; if(!open(B)) continue;
+          const h=B[1], sp=cap-h.length; if(sp<=0||(h.length&&h[h.length-1]!==e)) continue;
+          if(!h.length&&g.length===r&&(A[0]===0||A[0]===B[0])) continue;   // dời nguyên dây sang dây trống: vô ích
+          const k=Math.min(r,sp), v=s.v.slice(); v[a]=w1(A,g.slice(0,g.length-k)); v[b]=w1(B,h.concat(g.slice(g.length-k)));
+          add({v,q:s.q,st:s.st,p:s.p},{t:'LL',a,b,n:k});
+        }
+        if(free>0){ const k=Math.min(r,free), v=s.v.slice(); v[a]=w1(A,g.slice(0,g.length-k));
+          add({v,q:s.q,st:s.st.concat(new Array(k).fill(e)),p:s.p},{t:'LS',a,n:k}); }
+        if(!mixed) continue;
+        // chuỗi nhiều màu: cầm từ đốt i, kéo cả phần bên dưới (gốc cho kéo từ đốt bất kỳ)
+        for(let i=g.length-r-1;i>=0;i--){
+          const ch=g.slice(i), k=ch.length; if(ch[0]>10) continue; const hid=ch.some(x=>x>10);
+          for(let b=0;b<s.v.length;b++){
+            if(b===a) continue; const B=s.v[b]; if(!open(B)) continue; const h=B[1];
+            if(cap-h.length<k) continue;
+            if(h.length&&(hid||h[h.length-1]!==ch[0])) continue;
+            if(!h.length&&i===0) continue;
+            const v=s.v.slice(); v[a]=w1(A,g.slice(0,i)); v[b]=w1(B,h.concat(ch));
+            add({v,q:s.q,st:s.st,p:s.p},{t:'LL',a,b,n:k});
+          }
+          if(k<=free&&!hid){ const v=s.v.slice(); v[a]=w1(A,g.slice(0,i)); add({v,q:s.q,st:s.st.concat(ch),p:s.p},{t:'LS',a,n:k}); }
+        }
+      }
+      [...new Set(s.st)].forEach(x=>{
+        for(let b=0;b<s.v.length;b++){ const B=s.v[b]; if(!open(B)) continue; const h=B[1];
+          if(h.length<cap&&(!h.length||h[h.length-1]===x)){
+            const st=s.st.slice(); st.splice(st.indexOf(x),1); const v=s.v.slice(); v[b]=w1(B,h.concat([x]));
+            add({v,q:s.q,st,p:s.p},{t:'SL',x,b}); } }
+      });
     }
-    [...new Set(s.st)].forEach(x=>{
-      for(let b=0;b<s.v.length;b++){ const B=s.v[b]; if(!B) continue; const h=B[1];
-        if(h.length<cap&&(!h.length||h[h.length-1]===x)){
-          const st=s.st.slice(); st.splice(st.indexOf(x),1); const v=s.v.map(y=>y&&[y[0],y[1]]); v[b]=[B[0],h.concat([x])];
-          add({v,q:s.q,st,p:s.p},{t:'SL',x,b}); } }
-    });
+    return null;
   }
-  return null;
+  const T0=performance.now(), TMAX=limit>30000?4000:1100;
+  const r=search(false,Math.min(8000,limit))||search(true,limit);
+  return r&&r.first?toMove(r.first,live):null;
 }
 function toMove(m,live){
   if(m.t==='LL'){const a=live[m.a]; return {src:{t:'col',c:a,i:a.line.gems.length-m.n},dst:{t:'col',c:live[m.b]},n:m.n};}
@@ -622,9 +696,9 @@ function useHint(){
 }
 function addRope(free){
   if(busy||drag) return;
+  if(!free&&ropeLeft<=0){ showToast('Mỗi màn chỉ thêm được 1 sợi dây.'); play('Error',0.6); return; }
   if(!free&&ECO.props.rope<=0){ openPropBuy('rope'); return; }
-  snapshot();
-  if(!free) spendProp('rope'); const nc=newCol({id:uid++,pot:0,gems:[],state:'live',filled:0},true); nc.app=-9999; cols.push(nc); nc.x=DW+90; layoutCols(false,0,380); nc.mv.land=9;
+  if(!free){ spendProp('rope'); ropeLeft--; } const nc=newCol({id:uid++,pot:0,gems:[],state:'live',filled:0,extra:true},true); nc.app=-9999; cols.push(nc); nc.x=DW+90; layoutCols(false,0,380); nc.mv.land=9;
   burst(()=>({x:nc.x,y:POT_Y}),170); play('ClearEnd');
 }
 
@@ -688,6 +762,7 @@ let pid=null;
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); initAudio();
   if(document.querySelector('.ov.show')||pid!==null) return;
+  if(guide){ if(now-guide.t0>400){ guide=null; play('Button',0.5); } return; }
   const p=toDesign(e);
   if(Math.hypot(p.x-65,p.y-67)<42){ openSettings(); return; }
   const pr=hitProp(p);
@@ -695,7 +770,7 @@ cv.addEventListener('pointerdown',e=>{
   if(ended) return;
   const si=slotAt(p,false);
   if(si>=0){
-    if(si>=unlocked){ if(!busy&&!drag){ snapshot(); unlocked++; play('ClearEnd'); burst(slotPos(si),150);} return; } // ô AD: mở miễn phí
+    if(si>=unlocked){ if(!busy&&!drag){ unlocked++; play('ClearEnd'); burst(slotPos(si),150);} return; } // ô AD: mở miễn phí
     if(store[si]&&startDrag({t:'slot',si},p)){ pid=e.pointerId; try{cv.setPointerCapture(pid);}catch(_){} }
     return;
   }
@@ -846,7 +921,8 @@ function drawLineBlockers(c,yo,alpha){
     const cw=Math.min(colStep()*1.12,140*k/K0*1.1), n=Math.max(2,Math.ceil((y1-y0)/(cw*1.05)));
     ctx.save(); ctx.globalAlpha=a*alpha;
     for(let i=0;i<=n;i++){ const im=img('lock/cloud'+(i%3)+'.png'); if(!im) continue;
-      const yy=y0+(y1-y0)*i/n, w=cw*sc*(i%2?1.05:0.95), h=w*im.height/im.width, dx=(i%2?-1:1)*cw*0.08*sc+Math.sin(now/900+i)*2;
+      const w=cw*sc*(i%2?1.05:0.95), h=w*im.height/im.width, dx=(i%2?-1:1)*cw*0.08*sc+Math.sin(now/900+i)*2;
+      const yy=Math.max(y0+(y1-y0)*i/n, SHELF_TOP+SHELF_H+8+yo+h/2);   // mây không trùm lên kệ và chân rương
       ctx.drawImage(im,x+dx-w/2,yy-h/2,w,h); }
     if(L.lock){
       const hit=L.lock.hit!=null?Math.max(0,1-(now-L.lock.hit)/350):0, bs=Math.min(92,colStep()*0.86)*(1+0.25*Math.sin(Math.PI*hit));
@@ -860,8 +936,14 @@ function drawLineBlockers(c,yo,alpha){
   if(L.state==='wait'){
     const t=(now-L.t0)/1000, pul=0.5+0.5*Math.sin(t*5);
     L.gems.forEach((g,i)=>{ const q=gemXY(c,i); drawGlow(q.x,q.y,gemSize()*2,0.25+0.25*pul); });
-    drawImgC('lock/y1.png',x,SHELF_TOP+52+yo,46+4*pul); drawImgC('lock/suo.png',x,SHELF_TOP+51+yo,26+3*pul);
   }
+}
+// dây nối đã đủ màu, chờ dây kia: ổ khoá nhỏ trên thân rương (không đè lên gem)
+function drawWaitLocks(){
+  cols.forEach(c=>{ const L=c.line; if(!L||L.state!=='wait') return;
+    const yo=colYOff(c), x=c.x+shakeX(c), q=potParts(L.pot,x,SHELF_TOP+3+yo,sk()), pul=0.5+0.5*Math.sin((now-L.t0)/1000*5);
+    const y=q.body?q.top+q.bh*0.42:SHELF_TOP-30;
+    drawImgC('lock/y1.png',x,y,44+4*pul); drawImgC('lock/suo.png',x,y-1,25+3*pul); });
 }
 function drawLinks(){
   const done=new Set();
@@ -924,7 +1006,7 @@ function render(){
     });
     drawLineBlockers(c,yo,alpha);
   });
-  drawLinks();
+  drawLinks(); drawWaitLocks();
 
   // ---- ô tạm ----
   for(let i=0;i<STORE_MAX;i++){
@@ -987,6 +1069,7 @@ function render(){
     ctx.fillStyle='#fdf6e7'; roundRect(-w/2+4,-33,w-8,66,19); ctx.fill();
     txt(toast.s,0,1,24,'#c2461f'); ctx.restore(); } }
 
+  drawGuide();
   // ---- gợi ý: bàn tay kéo thử ----
   if(hintShow&&!drag){
     const m=hintShow.m;
@@ -1038,7 +1121,7 @@ $('failRetry').onclick=()=>{play('Button'); ECO.ws=0; saveEco(); playLevel(level
 $('failUndo').onclick=()=>{play('Button'); hideOv(); ended=false; // quay lại tới khi có lối đi (tối đa 5 bước)
   for(let i=0;i<5&&history.length;i++){ undo(); if(legalMoves().length>1) break; } setTimeout(checkStuck,300);};
 $('failRevive').onclick=()=>{ play('Button'); hideOv(); ended=false;
-  if(unlocked<STORE_MAX){ snapshot(); const si=unlocked; unlocked++; play('ClearEnd'); burst(slotPos(si),150); } else addRope(true);
+  if(unlocked<STORE_MAX){ const si=unlocked; unlocked++; play('ClearEnd'); burst(slotPos(si),150); } else addRope(true);
   setTimeout(checkStuck,500); };
 
 // Công cụ kiểm thử: window.__gsAuto() tự chơi theo solver
@@ -1050,7 +1133,7 @@ window.__gsAuto=function(){
     doMove(m); setTimeout(step,450);
   }; step();
 };
-window.__gsI=()=>({cols,queue,store,legalMoves,doMove,checkCol,afterMove,newGem,get progress(){return progress;},get total(){return total;},get busy(){return busy;},get flying(){return flights.length;},get ended(){return ended;},get variant(){return lastVar[level];},get unlocked(){return unlocked;}});
+window.__gsI=()=>({cols,queue,store,legalMoves,doMove,solveFirstMove,checkCol,afterMove,newGem,get progress(){return progress;},get total(){return total;},get busy(){return busy;},get flying(){return flights.length;},get ended(){return ended;},get variant(){return lastVar[level];},get unlocked(){return unlocked;}});
 window.__gsFail=()=>{ended=true;openFail();};
 window.__gsDrag=()=>drag&&{p:drag.p,nodes:drag.nodes.map(n=>({x:n.x,y:n.y}))};
 window.__gs=()=>({level,progress,total,cols:cols.map(c=>c.line.gems.map(g=>g.c)),store:store.map(g=>g&&g.c),busy,ended,closing:cols.filter(c=>c.line.state!=='live').length});
