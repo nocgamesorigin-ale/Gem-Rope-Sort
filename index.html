@@ -251,7 +251,6 @@
 </div></div>
 
 <script src="levels.js"></script>
-<script src="variants.js"></script>
 <script src="pictures.js"></script>
 <script>
 (function(){
@@ -324,15 +323,30 @@ function lineFromData(d){
 }
 function newCol(line,slide){return {line,x:0,tx:0,app:slide?now:-9999,sw:null,fade:0,slide:!!slide};}
 
-const lastVar={};
+// Chơi lại / reset: giữ nguyên cấu trúc level gốc (vị trí từng gem, dây, rương, gem ẩn, khoá, liên kết, hàng chờ),
+// chỉ đổi bảng màu: mỗi màu gốc → 1 màu khác (song ánh trên 9 màu), áp cho gem, rương và khoá theo màu.
+// Thứ tự giải y hệt bản gốc, chỉ khác màu sắc. Lần đầu vào màn dùng màu gốc.
+const lastMap={};
+function recolor(src,lv){
+  const used=[...new Set(src.flatMap(l=>[l[0],...l[1].map(x=>x>10?x-10:x)]).filter(c=>c>0))];
+  let m, tries=0;
+  do{
+    const pool=[1,2,3,4,5,6,7,8,9];
+    for(let i=pool.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [pool[i],pool[j]]=[pool[j],pool[i]]; }
+    m={}; used.forEach((c,i)=>m[c]=pool[i]);
+    var key=used.map(c=>m[c]).join();
+  }while(++tries<20 && (used.every(c=>m[c]===c) || key===lastMap[lv]));
+  lastMap[lv]=key;
+  const f=c=>c>0?m[c]:c;
+  return src.map(l=>{ const o=l.slice(); o[0]=f(l[0]); o[1]=l[1].map(x=>x>10?f(x-10)+10:f(x)); if(l[2]===2) o[3]=f(l[3]); return o; });
+}
+const playedLv={};
 function startLevel(n){
   level=((n-1)%GS_LEVELS.length)+1;
   try{localStorage.setItem('gs_level',level);}catch(e){}
   const d=GS_LEVELS[level-1];
   LV={S:d[0],cap:d[1]};
-  // bố cục gốc, màu gem xáo ngẫu nhiên: bốc 1 trong các biến thể đã được bộ giải chứng minh thắng được (khác lần trước)
-  const vs=window.GS_VARIANTS&&GS_VARIANTS[level-1]; let src=d[2];
-  if(vs&&vs.length){ let k=(Math.random()*vs.length)|0; if(vs.length>1&&k===lastVar[level]) k=(k+1)%vs.length; lastVar[level]=k; src=vs[k]; }
+  const src=playedLv[level]?recolor(d[2],level):d[2]; playedLv[level]=1;
   const lines=src.map(lineFromData);
   lines.forEach(l=>{ if(l.linkIdx!=null){ l.link=lines[l.linkIdx].id; delete l.linkIdx; } });
   cols=lines.slice(0,LV.S).map(l=>newCol(l,false));
